@@ -1,8 +1,6 @@
 {# Ansible managed #}
 [Unit]
 Description=Automount {{ item.name }} ({{ pve_nfs_sources[item.source].server }}:{{ pve_nfs_sources[item.source].export }})
-After=network-online.target
-Wants=network-online.target
 
 [Automount]
 Where={{ item.mountpoint }}
