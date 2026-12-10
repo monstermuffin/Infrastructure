@@ -1,0 +1,17 @@
+---
+# Cluster HA rules (Proxmox VE 9+), applied by pve_lxc_provision (tag: ha_rules).
+# Resources are LXC keys from pve_lxcs_*; each resolves to ct:<vmid>.
+# Removing a rule here deletes it from the cluster; rules created outside
+
+pve_ha_rules:
+  downloads-scratch:
+    type: resource-affinity
+    affinity: positive
+    resources: [sabnzbd01, sonarr01, radarr01]
+    comment: "Share host-local /mnt/scratch/downloads"
+
+  bookdrop-scratch:
+    type: resource-affinity
+    affinity: positive
+    resources: [shelfmark01, grimmory01]
+    comment: "Share host-local /mnt/scratch/bookdrop"

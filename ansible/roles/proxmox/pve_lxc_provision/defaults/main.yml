@@ -47,6 +47,8 @@ pve_lxc_bootstrap_authorized_keys_list: >-
 pve_lxc_ha_default_max_restart: 1
 pve_lxc_ha_default_max_relocate: 1
 pve_lxc_ha_default_state: "started"
+# Marks HA rules owned by Ansible; only rules with this prefix are pruned.
+pve_lxc_ha_rules_comment_prefix: "Ansible-managed: "
 
 pve_lxc_replication_default_schedule: "*/15"
 pve_lxc_replication_default_rate: ""

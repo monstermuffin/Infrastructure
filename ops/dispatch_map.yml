@@ -151,6 +151,13 @@ rules:
     limit: "{group}"
     on_delete: noop
 
+  # Per-cluster HA rules (affinity) — reconcile rules only
+  - pattern: "ansible/inventory/group_vars/*/ha_rules.yml"
+    playbook: "ansible/playbooks/pve/provision_lxc.yml"
+    priority: 1
+    limit: "{group}"
+    tags: [ha_rules]
+
   # Per-cluster scratch pool dirs
   - pattern: "ansible/inventory/group_vars/*/scratch.yml"
     playbook: "ansible/playbooks/pve/scratch.yml"

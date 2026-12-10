@@ -199,6 +199,18 @@
     - provision
     - ha
 
+# Cluster-wide, so it runs regardless of the LXC selector; idempotent.
+- name: Include HA rule configuration tasks
+  ansible.builtin.include_tasks:
+    file: configure_ha_rules.yml
+    apply:
+      tags: [provision, ha, ha_rules]
+  when: pve_ha_rules is defined and pve_ha_rules | length > 0
+  tags:
+    - provision
+    - ha
+    - ha_rules
+
 - name: Include replication configuration tasks
   ansible.builtin.include_tasks: configure_replication.yml
   loop: "{{ _pve_lxcs_effective | dict2items | selectattr('value.replication.enabled', 'defined') | selectattr('value.replication.enabled') | list }}"

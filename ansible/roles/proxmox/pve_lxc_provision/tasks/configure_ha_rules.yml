@@ -1,0 +1,125 @@
+---
+# Reconcile cluster HA rules (Proxmox VE 9+) from pve_ha_rules.
+# Rule resources are pve_lxcs keys, resolved to ct:<vmid>. Rules carrying the
+# managed comment prefix that are no longer defined are deleted; any other
+# rule on the cluster is left untouched.
+
+- name: Read HA resources
+  become: true
+  ansible.builtin.command:
+    cmd: pvesh get /cluster/ha/resources --output-format json
+  register: _ha_rules_resources_raw
+  changed_when: false
+  check_mode: false
+
+- name: Read HA rules
+  become: true
+  ansible.builtin.command:
+    cmd: pvesh get /cluster/ha/rules --output-format json
+  register: _ha_rules_existing_raw
+  changed_when: false
+  check_mode: false
+
+- name: Build desired HA rules
+  ansible.builtin.set_fact:
+    _ha_rules_existing: "{{ _ha_rules_existing_raw.stdout | from_json }}"
+    _ha_rules_desired: >-
+      {%- set lxcs = pve_lxcs | default({}) -%}
+      {%- set ha_sids = _ha_rules_resources_raw.stdout | from_json | map(attribute='sid') | list -%}
+      {%- set ns = namespace(out=[]) -%}
+      {%- for name, rule in pve_ha_rules.items() -%}
+        {%- set r = namespace(sids=[], unknown=[], missing=[]) -%}
+        {%- for key in rule.resources | default([]) -%}
+          {%- if key in lxcs -%}
+            {%- set sid = 'ct:' ~ lxcs[key].vmid -%}
+            {%- set r.sids = r.sids + [sid] -%}
+            {%- if sid not in ha_sids -%}{%- set r.missing = r.missing + [key] -%}{%- endif -%}
+          {%- else -%}
+            {%- set r.unknown = r.unknown + [key] -%}
+          {%- endif -%}
+        {%- endfor -%}
+        {%- set ns.out = ns.out + [{
+              'rule': name,
+              'type': rule.type | default('resource-affinity'),
+              'affinity': rule.affinity | default('positive'),
+              'nodes': rule.nodes | default([]) | join(','),
+              'strict': rule.strict | default(false) | bool,
+              'disable': rule.disable | default(false) | bool,
+              'comment': pve_lxc_ha_rules_comment_prefix ~ (rule.comment | default(name)),
+              'sids': r.sids | sort,
+              'unknown': r.unknown,
+              'missing': r.missing,
+            }] -%}
+      {%- endfor -%}
+      {{ ns.out }}
+
+- name: Fail on HA rules that reference unknown LXCs
+  ansible.builtin.fail:
+    msg: "HA rule '{{ item.rule }}' references LXC keys not in pve_lxcs: {{ item.unknown | join(', ') }}"
+  loop: "{{ _ha_rules_desired | selectattr('unknown') | list }}"
+  loop_control:
+    label: "{{ item.rule }}"
+
+- name: Warn about HA rules skipped because members are not HA-managed yet
+  ansible.builtin.debug:
+    msg: >-
+      Skipping HA rule '{{ item.rule }}': not HA resources yet:
+      {{ item.missing | join(', ') }}. Provision them with HA enabled first.
+  loop: "{{ _ha_rules_desired | selectattr('missing') | list }}"
+  loop_control:
+    label: "{{ item.rule }}"
+
+- name: Plan HA rule changes
+  ansible.builtin.set_fact:
+    _ha_rules_plan: >-
+      {%- set ns = namespace(out=[]) -%}
+      {%- for d in _ha_rules_desired if not d.missing -%}
+        {%- set args = ['--type', d.type, '--resources', d.sids | join(','), '--comment', d.comment,
+                        '--disable', (d.disable | ternary('1', '0'))] -%}
+        {%- if d.type == 'resource-affinity' -%}
+          {%- set args = args + ['--affinity', d.affinity] -%}
+        {%- else -%}
+          {%- set args = args + ['--nodes', d.nodes, '--strict', (d.strict | ternary('1', '0'))] -%}
+        {%- endif -%}
+        {%- set cur = _ha_rules_existing | selectattr('rule', 'equalto', d.rule) | first | default(none) -%}
+        {%- if cur is none -%}
+          {%- set ns.out = ns.out + [{'rule': d.rule, 'action': 'create',
+                'argv': ['pvesh', 'create', '/cluster/ha/rules', '--rule', d.rule] + args}] -%}
+        {%- else -%}
+          {%- set cur_res = (cur.resources if cur.resources is string else cur.resources | join(',')).split(',') | map('trim') | sort -%}
+          {%- set same = cur.type == d.type
+                and cur_res == d.sids
+                and (cur.comment | default('')) == d.comment
+                and (cur.disable | default(0) | bool) == d.disable
+                and (d.type != 'resource-affinity' or cur.affinity | default('') == d.affinity)
+                and (d.type != 'node-affinity' or ((cur.nodes | default('')) == d.nodes
+                     and (cur.strict | default(0) | bool) == d.strict)) -%}
+          {%- if not same -%}
+            {%- set ns.out = ns.out + [{'rule': d.rule, 'action': 'update',
+                  'argv': ['pvesh', 'set', '/cluster/ha/rules/' ~ d.rule] + args}] -%}
+          {%- endif -%}
+        {%- endif -%}
+      {%- endfor -%}
+      {%- set wanted = _ha_rules_desired | map(attribute='rule') | list -%}
+      {%- for cur in _ha_rules_existing -%}
+        {%- if cur.rule not in wanted and (cur.comment | default('')).startswith(pve_lxc_ha_rules_comment_prefix) -%}
+          {%- set ns.out = ns.out + [{'rule': cur.rule, 'action': 'delete',
+                'argv': ['pvesh', 'delete', '/cluster/ha/rules/' ~ cur.rule]}] -%}
+        {%- endif -%}
+      {%- endfor -%}
+      {{ ns.out }}
+
+- name: Show planned HA rule changes
+  ansible.builtin.debug:
+    msg: >-
+      {{ _ha_rules_plan | map(attribute='action') | zip(_ha_rules_plan | map(attribute='rule'))
+         | map('join', ' ') | list | default(['no changes'], true) }}
+
+- name: Apply HA rule changes
+  become: true
+  ansible.builtin.command:
+    argv: "{{ item.argv }}"
+  loop: "{{ _ha_rules_plan }}"
+  loop_control:
+    label: "{{ item.action }} {{ item.rule }}"
+  changed_when: true
