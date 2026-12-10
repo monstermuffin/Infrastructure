@@ -50,7 +50,6 @@ tests:
             exp_annotations:
               summary: "a.aah.muffn.io: / is 5% free"
               description: "The file system mounted at / on a.aah.muffn.io has less than 10% space available. Writes fail when it fills, which stops services and can leave databases corrupt."
-              runbook: "https://github.com/monstermuffin/Infrastructure/blob/main/docs/runbooks/disk-filling.md"
               dashboard: "https://metrics.muffn.io/d/host-overview?var-host=a.aah.muffn.io"
               promql: 'node_filesystem_avail_bytes{host="a.aah.muffn.io", mountpoint="/"}'
               logql: '{host="a.aah.muffn.io"} |= "No space left"'
@@ -84,7 +83,6 @@ tests:
             exp_annotations:
               summary: "pve.aah.muffn.io: ZFS pool tank is degraded"
               description: "The ZFS pool tank on pve.aah.muffn.io is not online. A degraded pool has lost redundancy or a device, a faulted one may have lost data."
-              runbook: "https://github.com/monstermuffin/Infrastructure/blob/main/docs/runbooks/zfs-pool-degraded.md"
               dashboard: "https://metrics.muffn.io/d/pve-host?var-host=pve.aah.muffn.io"
               promql: 'node_zfs_zpool_state{host="pve.aah.muffn.io", zpool="tank"}'
               logql: '{host="pve.aah.muffn.io", unit="zfs-zed"}'

@@ -70,7 +70,6 @@ tests:
             exp_annotations:
               summary: "stopped.aah.muffn.io is stopped but set to start at boot"
               description: "Proxmox reports stopped.aah.muffn.io as stopped while start at boot is enabled, so the services on it are unavailable."
-              runbook: "https://github.com/monstermuffin/Infrastructure/blob/main/docs/runbooks/host-down.md"
               dashboard: "https://metrics.muffn.io/d/pve-exporter"
               promql: 'pve_up{id="lxc/4"}'
               logql: '{host="stopped.aah.muffn.io"}'
@@ -88,7 +87,6 @@ tests:
             exp_annotations:
               summary: "stopped.aah.muffn.io is stopped but set to start at boot"
               description: "Proxmox reports stopped.aah.muffn.io as stopped while start at boot is enabled, so the services on it are unavailable."
-              runbook: "https://github.com/monstermuffin/Infrastructure/blob/main/docs/runbooks/host-down.md"
               dashboard: "https://metrics.muffn.io/d/pve-exporter"
               promql: 'pve_up{id="lxc/4"}'
               logql: '{host="stopped.aah.muffn.io"}'
@@ -104,7 +102,6 @@ tests:
             exp_annotations:
               summary: "quiet.aah.muffn.io is running but sends no metrics"
               description: "Proxmox reports quiet.aah.muffn.io as running with start at boot enabled, but no node metrics have arrived from it for 10 minutes. The guest may be hung, its network may be down, or Alloy has stopped."
-              runbook: "https://github.com/monstermuffin/Infrastructure/blob/main/docs/runbooks/host-down.md"
               dashboard: "https://metrics.muffn.io/d/pve-exporter"
               promql: 'up{job="node_fast", host="quiet.aah.muffn.io"}'
               logql: '{host="quiet.aah.muffn.io"}'
@@ -118,7 +115,6 @@ tests:
             exp_annotations:
               summary: "app.nbg1.muffn.io sends no metrics"
               description: "No node metrics have arrived from app.nbg1.muffn.io for 10 minutes. The host may be down or unreachable from its collector, or Alloy has stopped."
-              runbook: "https://github.com/monstermuffin/Infrastructure/blob/main/docs/runbooks/host-down.md"
               dashboard: "https://metrics.muffn.io/d/host-overview?var-host=app.nbg1.muffn.io"
               promql: 'up{job="node_fast", host="app.nbg1.muffn.io"}'
               logql: '{host="app.nbg1.muffn.io"}'

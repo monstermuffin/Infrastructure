@@ -20,7 +20,6 @@ groups:
         annotations:
           summary: "Site {{ $labels.site }}: no collector heartbeat"
           description: "The hub has received no heartbeat from the {{ $labels.site }} collector for 5 minutes, so metrics from that site are not arriving. Hosts and the collector buffer what they cannot send and deliver it when the collector is reachable again."
-          runbook: "https://github.com/monstermuffin/Infrastructure/blob/main/docs/runbooks/site-unreachable.md"
           dashboard: "https://metrics.muffn.io/d/collectors"
           promql: 'up{job="collector",site="{{ $labels.site }}"}'
           logql: '{site="{{ $labels.site }}", unit="alloy"}'
@@ -39,7 +38,6 @@ groups:
         annotations:
           summary: "Monitoring pipeline stale: {{ $labels.job }} {{ $labels.instance }}"
           description: "Either a site collector is delivering samples to the hub more than 15 minutes late, or a hub component (vmalert or Alertmanager) is not answering scrapes. Data may be delayed or alerts not evaluated."
-          runbook: "https://github.com/monstermuffin/Infrastructure/blob/main/docs/runbooks/monitoring-pipeline-stale.md"
           dashboard: "https://metrics.muffn.io/d/collectors"
           promql: 'time() - prometheus_remote_storage_queue_highest_sent_timestamp_seconds{job="collector"}'
           logql: '{unit=~"alloy|vmalert|alertmanager"}'

@@ -22,7 +22,6 @@ groups:
         annotations:
           summary: "{{ $labels.host }}: {{ $labels.mountpoint }} is {{ $value | humanizePercentage }} free"
           description: "The file system mounted at {{ $labels.mountpoint }} on {{ $labels.host }} has less than 10% space available. Writes fail when it fills, which stops services and can leave databases corrupt."
-          runbook: "https://github.com/monstermuffin/Infrastructure/blob/main/docs/runbooks/disk-filling.md"
           dashboard: "https://metrics.muffn.io/d/host-overview?var-host={{ $labels.host }}"
           promql: 'node_filesystem_avail_bytes{host="{{ $labels.host }}", mountpoint="{{ $labels.mountpoint }}"}'
           logql: '{host="{{ $labels.host }}"} |= "No space left"'
@@ -37,7 +36,6 @@ groups:
         annotations:
           summary: "{{ $labels.host }}: ZFS pool {{ $labels.zpool }} is {{ $labels.state }}"
           description: "The ZFS pool {{ $labels.zpool }} on {{ $labels.host }} is not online. A degraded pool has lost redundancy or a device, a faulted one may have lost data."
-          runbook: "https://github.com/monstermuffin/Infrastructure/blob/main/docs/runbooks/zfs-pool-degraded.md"
           dashboard: "https://metrics.muffn.io/d/pve-host?var-host={{ $labels.host }}"
           promql: 'node_zfs_zpool_state{host="{{ $labels.host }}", zpool="{{ $labels.zpool }}"}'
           logql: '{host="{{ $labels.host }}", unit="zfs-zed"}'

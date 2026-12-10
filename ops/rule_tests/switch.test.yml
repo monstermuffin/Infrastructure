@@ -42,7 +42,6 @@ tests:
             exp_annotations:
               summary: "Switch sw02 does not answer SNMP"
               description: "The aah collector has had no SNMP answer from sw02 for 10 minutes. The switch may be down or unreachable from the collector, or its SNMP access has changed. Traffic and port state for it are not being recorded."
-              runbook: "https://github.com/monstermuffin/Infrastructure/blob/main/docs/runbooks/switch-down.md"
               dashboard: "https://metrics.muffn.io/d/switches?var-host=sw02"
               promql: 'up{job=~"snmp_.*", host="sw02"}'
               logql: '{site="aah", unit="alloy"}'

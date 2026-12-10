@@ -19,7 +19,6 @@ groups:
 {% raw %}
           summary: "Switch {{ $labels.host }} does not answer SNMP"
           description: "The {{ $labels.site }} collector has had no SNMP answer from {{ $labels.host }} for 10 minutes. The switch may be down or unreachable from the collector, or its SNMP access has changed. Traffic and port state for it are not being recorded."
-          runbook: "https://github.com/monstermuffin/Infrastructure/blob/main/docs/runbooks/switch-down.md"
           dashboard: "https://metrics.muffn.io/d/switches?var-host={{ $labels.host }}"
           promql: 'up{job=~"snmp_.*", host="{{ $labels.host }}"}'
           logql: '{site="{{ $labels.site }}", unit="alloy"}'

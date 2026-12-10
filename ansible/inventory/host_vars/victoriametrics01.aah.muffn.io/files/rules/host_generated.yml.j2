@@ -46,7 +46,6 @@ groups:
 {% raw %}
           summary: "{{ $labels.host }} is running but sends no metrics"
           description: "Proxmox reports {{ $labels.host }} as running with start at boot enabled, but no node metrics have arrived from it for 10 minutes. The guest may be hung, its network may be down, or Alloy has stopped."
-          runbook: "https://github.com/monstermuffin/Infrastructure/blob/main/docs/runbooks/host-down.md"
           dashboard: "https://metrics.muffn.io/d/pve-exporter"
           promql: 'up{job="node_fast", host="{{ $labels.host }}"}'
           logql: '{host="{{ $labels.host }}"}'
@@ -64,7 +63,6 @@ groups:
         annotations:
           summary: "{{ h }} sends no metrics"
           description: "No node metrics have arrived from {{ h }} for 10 minutes. The host may be down or unreachable from its collector, or Alloy has stopped."
-          runbook: "https://github.com/monstermuffin/Infrastructure/blob/main/docs/runbooks/host-down.md"
           dashboard: "https://metrics.muffn.io/d/host-overview?var-host={{ h }}"
           promql: 'up{job="node_fast", host="{{ h }}"}'
           logql: '{host="{{ h }}"}'

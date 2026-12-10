@@ -6,9 +6,7 @@ ansible/collections/
 .vault_password
 !.vault_password.example
 *.secret
-docs/*
-!docs/monitoring/
-!docs/runbooks/
+docs/
 .env
 *claude*
 ansible/.venv
