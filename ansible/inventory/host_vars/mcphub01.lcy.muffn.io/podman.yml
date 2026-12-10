@@ -28,6 +28,9 @@ podman_apps:
       - dest: /opt/mcphub/servers/places_mcp.py
         src: servers/places_mcp.py
         mode: "0644"
+      - dest: /opt/mcphub/servers/blog_mcp.py
+        src: servers/blog_mcp.py
+        mode: "0644"
     env:
       TZ: Europe/London
       NODE_ENV: production
@@ -67,6 +70,11 @@ mcphub_hass_proxy_allowed_sources:
 mcphub_hass_voice_servers:
   - places
   - notes
+  - blog
+
+# WordPress REST API served by the blog MCP server (whole archive: search, paging, full text).
+mcphub_blog_api_url: https://public-api.wordpress.com/wp/v2/sites/whitehairedwoman.com
+mcphub_blog_name: White Haired Woman
 
 # Notes buckets served by the notes MCP server; first is the default.
 # Each is a git repo at /opt/notes/<bucket>, created on first use.
@@ -101,6 +109,17 @@ mcphub_bearer_key_ccagent: !vault |
           35393937653430323430366334636366316635313366636635383662626638346164643533353033
           33653839626466326234633538356638626135376532626136323838323736353831646631633837
           336538316632613137303932626134333066
+
+mcphub_bearer_key_hermes: !vault |
+          $ANSIBLE_VAULT;1.1;AES256
+          64346230353330656236323266366533336639613963393237613634346234626436646531656634
+          3636333862343039363634343565613835316633643162620a343333333932313936633265316334
+          34353539636639323237303032303530643334303734346139636161343234356164663637346565
+          3638356465363330360a666131373838396266646139396462623335383435303734316432323737
+          30346137356262306432633036663761313864343034383965623731663339303038656161653663
+          32646136666162386339393363636639613966613861666135316265636266623931636136663134
+          33386666636464303238386637323335386637626661636461663532663633373736626536623537
+          31306562646534306165
 
 mcphub_bearer_key_claude_desktop: !vault |
           $ANSIBLE_VAULT;1.1;AES256

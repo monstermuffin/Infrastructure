@@ -85,6 +85,15 @@
         "HOME_LAT": "{{ mcphub_home_lat }}",
         "HOME_LNG": "{{ mcphub_home_lng }}"
       }
+    },
+    "blog": {
+      "type": "stdio",
+      "command": "uv",
+      "args": ["run", "-q", "--script", "/opt/mcphub-servers/blog_mcp.py"],
+      "env": {
+        "BLOG_API_URL": "{{ mcphub_blog_api_url }}",
+        "BLOG_NAME": "{{ mcphub_blog_name }}"
+      }
     }
   },
   "groups": [
@@ -92,6 +101,21 @@
       "id": "bf459135-1f10-42ed-b165-42cf9ed33541",
       "name": "ccagent",
       "description": "Servers available to ccagent",
+      "servers": [
+        "proxmox-lcy-pve01",
+        "proxmox-aah-pve02",
+        "proxmox-aah-pve03",
+        "proxmox-aah-pve04",
+        "home-assistant",
+        "fli",
+        "notes",
+        "places"
+      ]
+    },
+    {
+      "id": "d7c6c2b3-3da7-433a-8302-2fbdab559a77",
+      "name": "hermes",
+      "description": "Servers available to hermes",
       "servers": [
         "proxmox-lcy-pve01",
         "proxmox-aah-pve02",
@@ -119,6 +143,16 @@
       "kind": "system",
       "accessType": "groups",
       "allowedGroups": ["ccagent"],
+      "allowedServers": []
+    },
+    {
+      "id": "9b909d06-af27-4fec-8c8b-3043b66b9f37",
+      "name": "hermes",
+      "token": "{{ mcphub_bearer_key_hermes }}",
+      "enabled": true,
+      "kind": "system",
+      "accessType": "groups",
+      "allowedGroups": ["hermes"],
       "allowedServers": []
     },
     {
