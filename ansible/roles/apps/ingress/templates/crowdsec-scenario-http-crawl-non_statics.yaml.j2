@@ -1,4 +1,4 @@
-# Local override: excludes exempt FQDNs from the crawl detection bucket.
+# Local override: excludes exempt FQDNs and per-host path prefixes from the crawl detection bucket.
 # Managed by Ansible - do not edit manually.
 type: leaky
 name: crowdsecurity/http-crawl-non_statics
@@ -8,6 +8,9 @@ filter: >-
   evt.Parsed.static_ressource == 'false' &&
   evt.Parsed.verb in ['GET', 'HEAD'] &&
   evt.Parsed.target_fqdn not in {{ ingress_crowdsec_scenario_exempt_fqdns | to_json }}
+{% for exempt in ingress_crowdsec_scenario_exempt_paths %}
+  && !(evt.Parsed.target_fqdn == {{ exempt.fqdn | to_json }} && evt.Meta.http_path startsWith {{ exempt.prefix | to_json }})
+{% endfor %}
 distinct: "evt.Parsed.file_name"
 leakspeed: 0.5s
 capacity: 40

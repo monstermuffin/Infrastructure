@@ -11,9 +11,9 @@ podman_apps:
     port: 3000
     uid: 1000
     gid: 1000
+    # Ordering only: a hard Requires= left the UI dead after a reboot where the
+    # LAPI failed its first starts. Restart=always covers LAPI gaps.
     after:
-      - crowdsec.service
-    requires:
       - crowdsec.service
     volumes:
       - /opt/crowdsec-web-ui/data:/app/data
