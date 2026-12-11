@@ -51,7 +51,13 @@ ingress_crowdsec_scenario_exempt_fqdns:
 # Bitwarden clients call /icons/change-password-uri once per login when
 # passwords are edited; Vaultwarden 404s these, which tripped http-probing.
 ingress_crowdsec_scenario_exempt_paths:
-  - fqdn: "{{ ingress_routes.vaultwarden.hostname }}"
+  - fqdn: !vault |
+            $ANSIBLE_VAULT;1.1;AES256
+            62663065393462303332333531303936633234636531386138626366333233383666323365366136
+            3262336132663464396337316532373937366266636234310a373862386364396162383537626563
+            62383139646237613064343533366235636666383863383831666130363866386564633064376639
+            3037396535343061300a386561343539376463306534393932373238643964303361353963316530
+            3530
     prefix: /icons/
 
 ingress_crowdsec_whitelist_asns:
