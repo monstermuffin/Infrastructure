@@ -1,0 +1,132 @@
+---
+podman_enabled: true
+
+podman_networks:
+  tracearr: {}
+
+podman_apps:
+  tracearr-db:
+    enabled: true
+    image: timescale/timescaledb-ha
+    # renovate: datasource=docker depName=timescale/timescaledb-ha
+    tag: "pg18.4-ts2.29.1"
+    container_name: tracearr-db
+    network: tracearr
+    uid: 1000
+    gid: 1000
+    shm_size: 512m
+    podman_args:
+      # TimescaleDB chunks require elevated open file limits.
+      - "--ulimit=nofile=65536:65536"
+    # Upstream docker-compose.pg18.yml tuning: raises lock table for large Tautulli imports.
+    exec: >-
+      postgres -c timescaledb.license=timescale
+      -c timescaledb.max_tuples_decompressed_per_dml_transaction=100000
+      -c max_locks_per_transaction=4096
+      -c timescaledb.telemetry_level=off
+      -c max_connections=150
+    volumes:
+      # Mount parent dir so podman_app setup_volumes (0755) never clobbers PGDATA (0700).
+      - /opt/tracearr/postgres:/home/postgres/pgdata
+    env:
+      POSTGRES_USER: tracearr
+      POSTGRES_PASSWORD: "{{ tracearr_db_password | trim }}"
+      POSTGRES_DB: tracearr
+      PGDATA: /home/postgres/pgdata/data
+      TZ: Europe/London
+
+  tracearr-redis:
+    enabled: true
+    image: redis
+    # renovate: datasource=docker depName=redis
+    tag: "8-alpine"
+    container_name: tracearr-redis
+    network: tracearr
+    uid: 999
+    gid: 999
+    exec: "redis-server --appendonly yes"
+    volumes:
+      - /opt/tracearr/redis:/data
+
+  tracearr:
+    enabled: true
+    image: ghcr.io/connorgallopo/tracearr
+    # renovate: datasource=docker depName=ghcr.io/connorgallopo/tracearr
+    tag: "3.3.0"
+    container_name: tracearr
+    port: 3000
+    network: tracearr
+    uid: 1001
+    gid: 1001
+    startup_timeout: 120
+    restart_sec: 5
+    after:
+      - tracearr-db.service
+      - tracearr-redis.service
+    requires:
+      - tracearr-db.service
+      - tracearr-redis.service
+    volumes:
+      - /opt/tracearr/backups:/data/backup
+      - /opt/tracearr/image-cache:/data/tracearr/image-cache
+    env:
+      NODE_ENV: production
+      HOST: "0.0.0.0"
+      TZ: Europe/London
+      LOG_LEVEL: info
+      DATABASE_URL: "postgres://tracearr:{{ tracearr_db_password | trim }}@tracearr-db:5432/tracearr"
+      REDIS_URL: redis://tracearr-redis:6379
+      JWT_SECRET: "{{ tracearr_jwt_secret | trim }}"
+      COOKIE_SECRET: "{{ tracearr_cookie_secret | trim }}"
+      CORS_ORIGIN: "https://{{ tracearr_domain | trim }}"
+      # ingress01/02 plus Podman's Netavark bridge (NATs ingress traffic inside the container).
+      TRUST_PROXY: "10.82.3.106,10.82.3.107,10.89.0.0/16"
+      OIDC_ISSUER_URL: https://id.muffn.io
+      OIDC_CLIENT_ID: "6e36f3f4-21d6-436e-835b-663a59b4c503"
+      OIDC_CLIENT_SECRET: "{{ tracearr_oidc_client_secret | trim }}"
+      OIDC_PROVIDER_NAME: Pocket ID
+
+tracearr_domain: !vault |
+          $ANSIBLE_VAULT;1.1;AES256
+          62353839376564393163663466373934303736623739316366396130316162623437303864316431
+          6438363534636331633734303866653666333332346236300a623337646535323866356233666339
+          34636266616435366538626164666234333939613561613137633465363132333534376535303162
+          3730303662623737330a663964653639396566663237333039653165653561633434386362663164
+          34613664343363373761393265613961396664383934383062333530316630333061
+tracearr_db_password: !vault |
+          $ANSIBLE_VAULT;1.1;AES256
+          30336530636638613666333231353538636563663861333239353935343062613963316234346538
+          3762343861346164666336643565636139303737356465360a313434616130353338666232323937
+          30623832636530313965373138643634663030313065643164323836363534663835656261333061
+          6134356331333131320a626662353239353665613233316238333730313839653061333231633534
+          65613239656239313535383631303330383630646364613162313935366561613763373732396634
+          30626438363765633131383164346139613638303436316533356535613065373963643962646366
+          663931306163613765623664653534343037
+tracearr_jwt_secret: !vault |
+          $ANSIBLE_VAULT;1.1;AES256
+          32393233653536323238663036623930303234363236393164376432316365333365306339653632
+          3737663937343539343436346466356463653733636166370a653836363866353938653138366436
+          38623665363932356464326563356138653166323334323863323536343630363037636464633932
+          3063363432306162300a343438376363623938386466363630316437383336373263346662613465
+          35616438653466333534653630376232376632346130336465396435633030333064666361396665
+          34303737643434366136643030393836333664313536643935363864663462313430373164343838
+          30366561646331356334626234613932396330656230383264636263306631383865636437353761
+          36333264303135393362
+tracearr_cookie_secret: !vault |
+          $ANSIBLE_VAULT;1.1;AES256
+          33356261316630373435313238613831393437373533363533633330343532386437313330663533
+          3330356631656637383762353966303263376538626563610a303764646661663562353963353838
+          35326539383136643838643230623539376162303436313335326363316338366530666264626137
+          3138326237626531610a306261363136663737346232313562383937663237373537366334313138
+          66633161666263663336653366643162323364383663323834373261336638363339633838346332
+          61316633336535373963663630396163343834616434646237353762303137666139623065373836
+          32313038353065333962643765626163326539383838626231356133386139396564383735333038
+          36633730313230343634
+tracearr_oidc_client_secret: !vault |
+          $ANSIBLE_VAULT;1.1;AES256
+          63663062316537383665336136633666393661373237343134396438633435643539353764643031
+          3264373733613131393564363965303562636237393936630a656133386431623364643465336430
+          65333738366334343534313861363531316639393337356462303135656539653763633766666430
+          3438363830353235360a633136636164356263373033383134306562376662656539343431616238
+          63306330646165623165383562613931636661643438333461626364373232663037353338316464
+          3234343338363936666463373936636537663464663337346638
