@@ -6,19 +6,20 @@ podman_apps:
     enabled: true
     image: ghcr.io/pocket-id/pocket-id
     # renovate: datasource=docker depName=ghcr.io/pocket-id/pocket-id
-    tag: v2.19.3
+    tag: v3.0.0
     port: 1411
     uid: 999
     gid: 1001
+    user: "999:1001"
+    startup_timeout: 120
     volumes:
       - /opt/pocketid/data:/app/data
+      - /opt/pocketid/cache:/app/cache
     env:
       APP_URL: https://id.muffn.io
       ENCRYPTION_KEY: "{{ pocketid_encryption_key | trim }}"
       TRUST_PROXY: "true"
-      PUID: "999"
-      PGID: "1001"
-      DB_CONNECTION_STRING: data/pocket-id.db
+      DB_CONNECTION_STRING: data
       FILE_BACKEND: filesystem
       UPLOAD_PATH: data/uploads
       LOG_LEVEL: info
