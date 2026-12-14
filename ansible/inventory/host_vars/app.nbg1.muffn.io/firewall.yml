@@ -16,3 +16,11 @@ firewall_allowed_tcp_ports:
 firewall_allowed_udp_ports:
   - 51820
   - 3478  # UniFi STUN
+
+firewall_restricted_tcp_ports:
+  - port: 443
+    sources:
+      - 10.82.0.0/16   # aah via WireGuard
+      - 10.83.0.0/16   # lcy via WireGuard
+      - 100.64.0.0/10  # Tailscale
+      - 10.89.0.0/16   # Podman networks (hairpin)
