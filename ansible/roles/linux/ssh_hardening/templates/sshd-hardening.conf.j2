@@ -1,0 +1,4 @@
+# {{ ansible_managed }}
+PasswordAuthentication {{ 'yes' if ssh_hardening_password_authentication | bool else 'no' }}
+KbdInteractiveAuthentication no
+PermitRootLogin {{ ssh_hardening_permit_root_login }}

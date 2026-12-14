@@ -1,0 +1,18 @@
+# {{ ansible_managed }}
+[DEFAULT]
+backend = systemd
+banaction = nftables-multiport
+banaction_allports = nftables-allports
+ignoreip = {{ ssh_hardening_fail2ban_ignoreip | join(' ') }}
+bantime = {{ ssh_hardening_fail2ban_bantime }}
+bantime.increment = true
+bantime.maxtime = {{ ssh_hardening_fail2ban_bantime_max }}
+findtime = {{ ssh_hardening_fail2ban_findtime }}
+maxretry = {{ ssh_hardening_fail2ban_maxretry }}
+
+[sshd]
+enabled = true
+# aggressive also catches preauth disconnects, the bulk of key-only scanner noise
+mode = aggressive
+# Debian's unit is ssh.service; the stock filter matches sshd.service
+journalmatch = _SYSTEMD_UNIT=ssh.service + _COMM=sshd

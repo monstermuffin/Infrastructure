@@ -37,6 +37,11 @@
         name: linux/firewall
       tags: [firewall]
 
+    - name: SSH hardening
+      ansible.builtin.include_role:
+        name: linux/ssh_hardening
+      tags: [ssh, fail2ban]
+
     - name: WireGuard
       ansible.builtin.include_role:
         name: linux/wireguard

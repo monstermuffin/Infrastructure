@@ -78,6 +78,11 @@ rules:
     playbook: "ansible/playbooks/linux/apply_wireguard.yml"
     tags: [wireguard]
 
+  - pattern: "ansible/roles/linux/ssh_hardening/**"
+    playbook: "ansible/playbooks/vps/maintain_app_nbg1.yml"
+    limit: "app.nbg1.muffn.io"
+    tags: [ssh]
+
   # linux/base or compatibility shim changes — re-apply guest baseline
   - pattern: "ansible/roles/linux/**"
     playbook: "ansible/playbooks/linux/manage.yml"

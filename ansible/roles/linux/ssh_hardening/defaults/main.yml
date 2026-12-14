@@ -1,0 +1,15 @@
+---
+# Opt-in per host; the role does nothing unless this is true.
+ssh_hardening_enabled: false
+
+ssh_hardening_password_authentication: false
+ssh_hardening_permit_root_login: prohibit-password
+
+ssh_hardening_fail2ban_enabled: false
+ssh_hardening_fail2ban_ignoreip:
+  - 127.0.0.0/8
+  - "::1"
+ssh_hardening_fail2ban_maxretry: 5
+ssh_hardening_fail2ban_findtime: 10m
+ssh_hardening_fail2ban_bantime: 1h
+ssh_hardening_fail2ban_bantime_max: 1w
