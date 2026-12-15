@@ -195,6 +195,10 @@ def build_command(rule: dict, path: str, status: str) -> list[CommandSpec]:
         ev_playbook = event_override.get("playbook")
         if not ev_playbook:
             return []
+        # Host removed entirely: its host_vars dir is gone, nothing to act on.
+        if event_key == "on_delete" and "/host_vars/" in path and not (REPO_ROOT / path).parent.is_dir():
+            print(f"  SKIPPED: {path} — host_vars directory removed")
+            return []
         # condition: not_disabled — only dispatch if the host is no longer disabled.
         # Works for both on_change (reads new file content) and on_delete (file gone → False).
         if event_override.get("condition") == "not_disabled":
