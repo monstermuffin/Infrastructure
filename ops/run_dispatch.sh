@@ -53,12 +53,18 @@ printf '%s\n' "$VAULT_PASSWORD" > /tmp/.vault_password
 chmod 600 /tmp/.vault_password
 
 SHA=$(git rev-parse HEAD)
+# Each stage keeps its own last-successful SHA, so a failure in one stage does
+# not replay the others. Within Ansible, dispatch_ledger.json records commands
+# that already succeeded since the Ansible marker.
 LAST_SHA_FILE="/opt/github-runner/last_dispatched_sha"
+TF_SHA_FILE="/opt/github-runner/last_terraform_sha"
+BOOT_SHA_FILE="/opt/github-runner/last_bootstrap_sha"
 LAST_SHA=$(cat "$LAST_SHA_FILE" 2>/dev/null || echo "")
+TF_SHA=$(cat "$TF_SHA_FILE" 2>/dev/null || echo "$LAST_SHA")
+BOOT_SHA=$(cat "$BOOT_SHA_FILE" 2>/dev/null || echo "$TF_SHA")
 export LAST_SUCCESSFUL_SHA="$LAST_SHA"
 
-# Skip if already processed commit
-if [ "$SHA" = "$LAST_SHA" ]; then
+if [ "$SHA" = "$LAST_SHA" ] && [ "$SHA" = "$TF_SHA" ] && [ "$SHA" = "$BOOT_SHA" ]; then
   echo "Skipping dispatch: commit $SHA already processed"
   exit 0
 fi
@@ -66,11 +72,13 @@ fi
 # Never deploy a commit older than the last deployed one: diffing backwards
 # would redeploy old versions (e.g. a re-run of an old workflow run, or CI for
 # an older commit finishing after a newer one).
-if [ -n "$LAST_SHA" ] && git cat-file -e "${LAST_SHA}^{commit}" 2>/dev/null \
-  && ! git merge-base --is-ancestor "$LAST_SHA" "$SHA"; then
-  echo "Skipping dispatch: $SHA does not descend from last dispatched $LAST_SHA"
-  exit 0
-fi
+for marker in "$LAST_SHA" "$TF_SHA" "$BOOT_SHA"; do
+  if [ -n "$marker" ] && git cat-file -e "${marker}^{commit}" 2>/dev/null \
+    && ! git merge-base --is-ancestor "$marker" "$SHA"; then
+    echo "Skipping dispatch: $SHA does not descend from last dispatched $marker"
+    exit 0
+  fi
+done
 
 GITHUB_REPO="monstermuffin/Infrastructure"
 CONTEXT="ansible/dispatch"
@@ -95,7 +103,7 @@ run_ansible() {
 run_terraform() {
   local tfvars_file plan_rc=0
   local plan_args=(-input=false -parallelism=1 -lock-timeout=10m -detailed-exitcode -out=tfplan)
-  tfvars_file=$(python3 ops/proxmox_vm_dispatch.py resolve-tfvars --base "${LAST_SUCCESSFUL_SHA:-}" --head "$SHA")
+  tfvars_file=$(python3 ops/proxmox_vm_dispatch.py resolve-tfvars --base "${TF_SHA:-}" --head "$SHA")
   python3 ops/gen_lxc_dns.py
   terraform -chdir=tf init -input=false
   if [ -n "$tfvars_file" ]; then
@@ -126,8 +134,8 @@ run_terraform() {
 }
 
 changed_vm_hosts() {
-  if [ -n "$LAST_SUCCESSFUL_SHA" ] && git cat-file -e "${LAST_SUCCESSFUL_SHA}^{commit}" 2>/dev/null; then
-    python3 ops/proxmox_vm_dispatch.py changed-names --base "$LAST_SUCCESSFUL_SHA" --head "$SHA"
+  if [ -n "$BOOT_SHA" ] && git cat-file -e "${BOOT_SHA}^{commit}" 2>/dev/null; then
+    python3 ops/proxmox_vm_dispatch.py changed-names --base "$BOOT_SHA" --head "$SHA"
   else
     python3 ops/proxmox_vm_dispatch.py changed-names --head "$SHA"
   fi
@@ -136,15 +144,15 @@ changed_vm_hosts() {
 tf_files_changed() {
   # tf/ changes, or LXC inventory paths that gen_lxc_dns.py reads for DNS records
   local patterns=(tf/ ansible/inventory/group_vars/*/lxc/ ansible/inventory/host_vars/pve*/lxc/)
-  if [ -n "$LAST_SUCCESSFUL_SHA" ] && git cat-file -e "${LAST_SUCCESSFUL_SHA}^{commit}" 2>/dev/null; then
-    git diff --name-only "$LAST_SUCCESSFUL_SHA" "$SHA" -- "${patterns[@]}"
+  if [ -n "$TF_SHA" ] && git cat-file -e "${TF_SHA}^{commit}" 2>/dev/null; then
+    git diff --name-only "$TF_SHA" "$SHA" -- "${patterns[@]}"
   else
     git diff-tree --no-commit-id -r --name-only "$SHA" -- "${patterns[@]}"
   fi
 }
 
 preflight_vm_check() {
-  local base="${LAST_SUCCESSFUL_SHA:-}"
+  local base="${TF_SHA:-}"
   local args=()
   if [ -n "$base" ] && git cat-file -e "${base}^{commit}" 2>/dev/null; then
     args+=(--base "$base")
@@ -174,35 +182,69 @@ run_vm_bootstrap() {
 ansible_status=0
 terraform_status=0
 bootstrap_status=0
+ansible_result="already done"
+terraform_result="already done"
+bootstrap_result="already done"
 
-if ! run_ansible; then
-  ansible_status=1
+if [ "$SHA" != "$LAST_SHA" ]; then
+  rm -f /tmp/dispatch_results.tsv
+  if run_ansible; then
+    ansible_result="ok"
+    echo "$SHA" > "$LAST_SHA_FILE"
+  else
+    ansible_status=1
+    ansible_result="failed"
+  fi
+  python3 ops/dispatch.py --finish "$SHA" || echo "WARNING: failed to record dispatch results" >&2
 fi
 
-if [ -n "$(tf_files_changed)" ]; then
-  if ! preflight_vm_check; then
+if [ "$SHA" != "$TF_SHA" ]; then
+  if [ -z "$(tf_files_changed)" ]; then
+    echo "No tf/ files changed; skipping Terraform"
+    terraform_result="no changes"
+  elif preflight_vm_check && run_terraform; then
+    terraform_result="ok"
+  else
     terraform_status=1
-  elif ! run_terraform; then
-    terraform_status=1
+    terraform_result="failed"
   fi
-else
-  echo "No tf/ files changed; skipping Terraform"
+  if [ "$terraform_status" -eq 0 ]; then
+    echo "$SHA" > "$TF_SHA_FILE"
+  fi
 fi
 
 # Bootstrap is independent of Ansible — only skip if Terraform itself failed,
 # since there would be nothing to bootstrap.
-if [ "$terraform_status" -eq 0 ]; then
-  if ! run_vm_bootstrap; then
+if [ "$SHA" != "$BOOT_SHA" ]; then
+  if [ "$terraform_status" -ne 0 ]; then
+    echo "Skipping VM bootstrap: Terraform did not complete successfully"
     bootstrap_status=1
+    bootstrap_result="skipped (Terraform failed)"
+  elif run_vm_bootstrap; then
+    bootstrap_result="ok"
+    echo "$SHA" > "$BOOT_SHA_FILE"
+  else
+    bootstrap_status=1
+    bootstrap_result="failed"
   fi
-else
-  echo "Skipping VM bootstrap: Terraform did not complete successfully"
+fi
+
+if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+  {
+    echo "### Stages"
+    echo ""
+    echo "| Stage | Result |"
+    echo "|---|---|"
+    echo "| Ansible | $ansible_result |"
+    echo "| Terraform | $terraform_result |"
+    echo "| VM bootstrap | $bootstrap_result |"
+    echo ""
+  } >> "$GITHUB_STEP_SUMMARY"
 fi
 
 overall_status=$(( ansible_status | terraform_status | bootstrap_status ))
 
 if [ "$overall_status" -eq 0 ]; then
-  echo "$SHA" > "$LAST_SHA_FILE"
   post_status "success" "Dispatch succeeded"
 else
   post_status "failure" "Dispatch failed"

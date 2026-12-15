@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 
+import hashlib
+import json
 import os
 import shlex
 import subprocess
@@ -20,6 +22,9 @@ _SafeLoader = yaml.SafeLoader
 yaml.add_multi_constructor("", lambda loader, tag, node: loader.construct_scalar(node), Loader=_SafeLoader)
 DISPATCH_MAP = REPO_ROOT / "ops" / "dispatch_map.yml"
 OUTPUT_SCRIPT = Path("/tmp/dispatch_cmds.sh")
+RESULTS_FILE = Path("/tmp/dispatch_results.tsv")
+# Per-command success record: command id -> SHA it last succeeded at.
+LEDGER_FILE = Path(os.environ.get("DISPATCH_LEDGER", "/opt/github-runner/dispatch_ledger.json"))
 HOST_VARS_ROOT = REPO_ROOT / "ansible" / "inventory" / "host_vars"
 
 
@@ -78,6 +83,31 @@ class CommandSpec:
         for key, val in self.extra_vars:
             cmd += f" -e {key}={val}"
         return cmd
+
+    def command_id(self) -> str:
+        return hashlib.sha1(f"{self.workdir.name}|{self.render()}".encode()).hexdigest()[:12]
+
+
+def _git_ok(*args: str) -> bool:
+    return subprocess.run(["git", *args], cwd=REPO_ROOT, capture_output=True).returncode == 0
+
+
+def load_ledger() -> dict[str, str]:
+    try:
+        data = json.loads(LEDGER_FILE.read_text())
+        return data if isinstance(data, dict) else {}
+    except (FileNotFoundError, ValueError):
+        return {}
+
+
+def already_succeeded(ledger: dict[str, str], command: CommandSpec, sources: set[str]) -> str | None:
+    """SHA the command last succeeded at, if none of its source paths changed since."""
+    sha = ledger.get(command.command_id())
+    if not sha or not _git_ok("merge-base", "--is-ancestor", sha, "HEAD"):
+        return None
+    if not _git_ok("diff", "--quiet", sha, "HEAD", "--", *sorted(sources)):
+        return None
+    return sha
 
 
 def git_changed_files() -> list[tuple[str, str]]:
@@ -355,6 +385,7 @@ def main(dry_run: bool = False) -> None:
     rules = config["rules"]
     # Dict keyed by "workdir:cmd" to deduplicate while preserving order
     commands: dict[tuple[str, str, str | None, tuple[tuple[str, str], ...]], CommandSpec] = {}
+    sources: dict[tuple[str, str, str | None, tuple[tuple[str, str], ...]], set[str]] = {}
     notices: list[str] = []
 
     for status, path in changed:
@@ -370,6 +401,7 @@ def main(dry_run: bool = False) -> None:
                         commands[key] = commands[key].merge(command)
                     else:
                         commands[key] = command
+                    sources.setdefault(key, set()).add(path)
                 break  # first matching rule wins
 
     if not commands:
@@ -381,19 +413,36 @@ def main(dry_run: bool = False) -> None:
         _write_script([], dry_run)
         return
 
+    skipped: list[tuple[CommandSpec, str]] = []
+    if os.environ.get("DISPATCH_FORCE_FULL", "").lower() != "true":
+        ledger = load_ledger()
+        for key in list(commands):
+            sha = already_succeeded(ledger, commands[key], sources[key])
+            if sha:
+                skipped.append((commands.pop(key), sha))
+
     print(f"Dispatching {len(commands)} run(s):")
     for command in commands.values():
         print(f"  [{command.workdir.name}] → {command.render()}")
+    if skipped:
+        print(f"Already succeeded, inputs unchanged ({len(skipped)}):")
+        for command, sha in skipped:
+            print(f"  [{command.workdir.name}] → {command.render()} (at {sha[:7]})")
 
     if notices:
         print("Manual follow-up required:")
         for note in dict.fromkeys(notices):
             print(f"  - {note}")
 
-    _write_script(list(commands.values()), dry_run)
+    _write_script(list(commands.values()), dry_run, skipped)
 
 
-def _write_script(commands: list[CommandSpec], dry_run: bool) -> None:
+def _write_script(commands: list[CommandSpec], dry_run: bool, skipped: list[tuple[CommandSpec, str]] = ()) -> None:
+    if not dry_run:
+        RESULTS_FILE.write_text("".join(
+            f"skipped\t{c.command_id()}\t[{c.workdir.name}] {c.render()} (succeeded at {sha[:7]})\n" for c, sha in skipped
+        ))
+    results = shlex.quote(str(RESULTS_FILE))
     lines = [
         "#!/bin/bash",
         "set -uo pipefail",
@@ -410,10 +459,15 @@ def _write_script(commands: list[CommandSpec], dry_run: bool) -> None:
     else:
         for command in sorted_commands:
             cmd = command.render()
+            label = f"[{command.workdir.name}] {cmd}"
+            cid = command.command_id()
             lines.append(f'echo "==> [{command.workdir.name}] {cmd}"')
-            lines.append(f"if ! (cd {shlex.quote(str(command.workdir))} && {cmd}); then")
+            lines.append(f"if (cd {shlex.quote(str(command.workdir))} && {cmd}); then")
+            lines.append(f"  printf 'ok\\t%s\\t%s\\n' {cid} {shlex.quote(label)} >> {results}")
+            lines.append("else")
             lines.append("  ((failures+=1))")
-            lines.append(f"  failed_commands+=({shlex.quote(f'[{command.workdir.name}] {cmd}')})")
+            lines.append(f"  failed_commands+=({shlex.quote(label)})")
+            lines.append(f"  printf 'failed\\t%s\\t%s\\n' {cid} {shlex.quote(label)} >> {results}")
             lines.append("fi")
             lines.append("")
 
@@ -440,5 +494,32 @@ def _write_script(commands: list[CommandSpec], dry_run: bool) -> None:
     print(f"Written: {OUTPUT_SCRIPT}")
 
 
+def finish(sha: str) -> None:
+    """Record succeeded commands in the ledger and write the job summary."""
+    rows = []
+    if RESULTS_FILE.is_file():
+        rows = [line.split("\t", 2) for line in RESULTS_FILE.read_text().splitlines() if line.count("\t") >= 2]
+
+    if any(status == "failed" for status, _, _ in rows):
+        ledger = load_ledger()
+        ledger.update({cid: sha for status, cid, _ in rows if status == "ok"})
+    else:
+        # Everything since the stage marker is done; the marker moves to sha.
+        ledger = {}
+    LEDGER_FILE.write_text(json.dumps(ledger, indent=1, sort_keys=True) + "\n")
+
+    summary = os.environ.get("GITHUB_STEP_SUMMARY")
+    if summary and rows:
+        icon = {"ok": "✅ ok", "failed": "❌ failed", "skipped": "⏭️ skipped"}
+        with open(summary, "a") as f:
+            f.write("### Ansible dispatch\n\n| Result | Command |\n|---|---|\n")
+            for status, _, label in rows:
+                f.write(f"| {icon.get(status, status)} | `{label.replace('|', '\\|')}` |\n")
+            f.write("\n")
+
+
 if __name__ == "__main__":
-    main(dry_run="--dry-run" in sys.argv)
+    if len(sys.argv) == 3 and sys.argv[1] == "--finish":
+        finish(sys.argv[2])
+    else:
+        main(dry_run="--dry-run" in sys.argv)

@@ -13,10 +13,14 @@ on:
         description: "Apply a Terraform plan that deletes or replaces resources"
         type: boolean
         default: false
+      force_full:
+        description: "Re-run every Ansible command since the last successful deploy, ignoring per-command success records"
+        type: boolean
+        default: false
 
 # One deploy at a time. A newer pending run replaces an older pending run; a
-# running deploy is never cancelled. Dispatch diffs from the last successful
-# SHA, so the surviving run covers every commit merged while it waited.
+# running deploy is never cancelled. Each dispatch stage diffs from its own
+# last successful SHA, so the surviving run covers every commit merged while it waited.
 concurrency:
   group: deploy
   cancel-in-progress: false
@@ -49,4 +53,5 @@ jobs:
           VAULT_PASSWORD: ${{ secrets.VAULT_PASSWORD }}
           GITHUB_TOKEN: ${{ github.token }}
           TF_ALLOW_DESTROY: ${{ inputs.allow_destroy && 'true' || 'false' }}
+          DISPATCH_FORCE_FULL: ${{ inputs.force_full && 'true' || 'false' }}
         run: bash ops/run_dispatch.sh
