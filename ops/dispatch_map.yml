@@ -124,6 +124,14 @@ rules:
     playbook: "ansible/playbooks/lxc/deploy_ccagent.yml"
     limit: "tag_app_ccagent"
 
+  - pattern: "ansible/roles/apps/hermes/**"
+    playbook: "ansible/playbooks/lxc/deploy_hermes.yml"
+    limit: "tag_app_hermes"
+
+  - pattern: "ansible/inventory/group_vars/tag_app_hermes.yml"
+    playbook: "ansible/playbooks/lxc/deploy_hermes.yml"
+    limit: "tag_app_hermes"
+
   - pattern: "ansible/roles/apps/github_runner/**/*"
     action: manual_notice
 
