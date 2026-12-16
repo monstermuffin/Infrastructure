@@ -1,0 +1,21 @@
+---
+pve_lxcs_hermes01:
+  hermes01:
+    vmid: 123
+    hostname: hermes01.lcy.muffn.io
+    cores: 2
+    memory: 4096
+    swap: 512
+    disk: "20G"
+    network_ip: "10.83.7.123/24"
+    network_gw: "10.83.7.1"
+    network_vlan: 7
+    unprivileged: true
+    tags:
+      - ansible
+      - os_linux
+      - os_trixie
+      - site_lcy
+      - app_hermes
+    ha: "{{ lxc_ha_default }}"
+    replication: "{{ lxc_replication_default }}"
