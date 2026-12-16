@@ -1,0 +1,33 @@
+---
+- name: Create hermes system user
+  ansible.builtin.user:
+    name: "{{ hermes_user }}"
+    home: "{{ hermes_home }}"
+    shell: /bin/bash
+    system: true
+    create_home: true
+  tags: [user, setup]
+
+- name: Create hermes directories
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: "{{ hermes_user }}"
+    group: "{{ hermes_user }}"
+    mode: "{{ item.mode }}"
+  loop:
+    - path: "{{ hermes_home }}/.local"
+      mode: "0755"
+    - path: "{{ hermes_home }}/.local/bin"
+      mode: "0755"
+    - path: "{{ hermes_workdir }}"
+      mode: "0750"
+    - path: "{{ hermes_config_dir }}"
+      mode: "0700"
+    - path: "{{ hermes_config_dir }}/memories"
+      mode: "0700"
+    - path: "{{ hermes_config_dir }}/skills"
+      mode: "0700"
+  loop_control:
+    label: "{{ item.path }}"
+  tags: [setup]

@@ -1,0 +1,39 @@
+---
+- name: Create hermes .ssh directory
+  ansible.builtin.file:
+    path: "{{ hermes_home }}/.ssh"
+    state: directory
+    owner: "{{ hermes_user }}"
+    group: "{{ hermes_user }}"
+    mode: "0700"
+  tags: [ssh, setup]
+
+- name: Write hermes ansible SSH private key
+  ansible.builtin.copy:
+    content: "{{ hermes_ansible_ssh_key }}\n"
+    dest: "{{ hermes_ansible_ssh_key_dest }}"
+    owner: "{{ hermes_user }}"
+    group: "{{ hermes_user }}"
+    mode: "0600"
+  no_log: true
+  when:
+    - not (hermes_infisical_enabled | bool)
+    - hermes_ansible_ssh_key | length > 0
+  tags: [ssh, secrets, configure]
+
+- name: Deploy hermes SSH client config
+  ansible.builtin.template:
+    src: ssh_config.j2
+    dest: "{{ hermes_home }}/.ssh/config"
+    owner: "{{ hermes_user }}"
+    group: "{{ hermes_user }}"
+    mode: "0600"
+  when: (hermes_infisical_enabled | bool) or (hermes_ansible_ssh_key | length > 0)
+  tags: [ssh, configure]
+
+- name: Remove stale static SSH private key when Infisical is enabled
+  ansible.builtin.file:
+    path: "{{ hermes_home }}/.ssh/ansible_ccagent"
+    state: absent
+  when: hermes_infisical_enabled | bool
+  tags: [ssh, configure]

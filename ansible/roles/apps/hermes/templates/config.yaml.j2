@@ -1,0 +1,52 @@
+# Managed by Ansible
+{% if hermes_model_provider | length > 0 or hermes_model_name | length > 0 %}
+model:
+{% if hermes_model_name | length > 0 %}
+  default: "{{ hermes_model_name }}"
+{% endif %}
+{% if hermes_model_provider | length > 0 %}
+  provider: "{{ hermes_model_provider }}"
+{% endif %}
+{% if hermes_model_base_url | length > 0 %}
+  base_url: "{{ hermes_model_base_url }}"
+{% endif %}
+{% if hermes_model_api_mode | length > 0 %}
+  api_mode: "{{ hermes_model_api_mode }}"
+{% endif %}
+{% endif %}
+{% if hermes_claude_enabled | bool %}
+plugins:
+  entries:
+    claude-subscription-directsdk-experimental:
+      enabled: true
+      settings:
+        claude_code_telemetry: {{ hermes_claude_code_telemetry | bool | lower }}
+{% endif %}
+{% if hermes_mcphub_url | length > 0 %}
+mcp_servers:
+  mcphub:
+    url: "{{ hermes_mcphub_url }}"
+    headers:
+      Authorization: "Bearer ${MCPHUB_BEARER_KEY}"
+{% endif %}
+{% if (hermes_whatsapp_enabled | bool) and (hermes_whatsapp_web_version | length > 0) %}
+whatsapp:
+  web_version: "{{ hermes_whatsapp_web_version }}"
+{% endif %}
+platforms:
+  telegram:
+    enabled: {{ (hermes_telegram_enabled | bool and hermes_telegram_bot_token | length > 0 and hermes_telegram_allowed_users | length > 0) | lower }}
+    dm_policy: "allowlist"
+    group_policy: "allowlist"
+  whatsapp:
+    enabled: {{ (hermes_whatsapp_enabled | bool and hermes_whatsapp_allowed_users | length > 0) | lower }}
+    dm_policy: "allowlist"
+{% if hermes_webapp_enabled | bool and hermes_web_auth_configured | bool %}
+webapp:
+  enabled: true
+  host: "{{ hermes_webapp_host }}"
+  port: {{ hermes_webapp_port }}
+{% if hermes_webapp_public_url | length > 0 %}
+  public_url: "{{ hermes_webapp_public_url }}"
+{% endif %}
+{% endif %}

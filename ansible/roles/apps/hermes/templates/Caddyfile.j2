@@ -1,0 +1,9 @@
+# Managed by Ansible
+{
+	skip_install_trust
+}
+
+{{ hermes_tls_hostnames | join(', ') }} {
+	tls internal
+	reverse_proxy 127.0.0.1:{{ hermes_webapp_port }}
+}

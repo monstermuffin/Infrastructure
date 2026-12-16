@@ -1,0 +1,110 @@
+#!/bin/bash
+# hermes-relogin — interactive bootstrap/re-auth helper for Hermes subscriptions & gateways
+#
+# Usage:
+#   sudo hermes-relogin [claude|agy|whatsapp|model|all]
+#   (defaults to "claude")
+
+set -euo pipefail
+
+HERMES_USER=hermes
+HERMES_HOME=/opt/hermes
+HERMES_CONFIG_DIR="$HERMES_HOME/.hermes"
+HERMES_BIN="$HERMES_HOME/.local/bin/hermes"
+CLAUDE_BIN="$HERMES_HOME/.local/bin/claude"
+AGY_BIN="$HERMES_HOME/.local/bin/agy"
+GATEWAY_SERVICE=hermes-gateway
+
+if [[ "$(id -u)" -ne 0 ]]; then
+    echo "error: must be run as root (use sudo hermes-relogin [claude|agy|whatsapp|model|all])" >&2
+    exit 1
+fi
+
+run_as_hermes() {
+    sudo -u "$HERMES_USER" -H env \
+        HOME="$HERMES_HOME" \
+        HERMES_HOME="$HERMES_CONFIG_DIR" \
+        PATH="$HERMES_HOME/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
+        "$@"
+}
+
+stop_gateway() {
+    echo "==> Stopping $GATEWAY_SERVICE..."
+    systemctl stop "$GATEWAY_SERVICE" 2>/dev/null || true
+    systemctl reset-failed "$GATEWAY_SERVICE" 2>/dev/null || true
+}
+
+start_gateway() {
+    echo ""
+    echo "==> Starting $GATEWAY_SERVICE..."
+    systemctl start "$GATEWAY_SERVICE"
+    sleep 3
+    systemctl status "$GATEWAY_SERVICE" --no-pager -l || true
+}
+
+login_claude() {
+    echo ""
+    echo "==> Authenticating Claude Code CLI as $HERMES_USER..."
+    run_as_hermes "$CLAUDE_BIN" /login
+}
+
+login_agy() {
+    if [[ ! -x "$AGY_BIN" ]]; then
+        echo "warn: $AGY_BIN is not installed; skipping Antigravity login." >&2
+        return 0
+    fi
+    echo ""
+    echo "==> Authenticating Antigravity (agy) CLI as $HERMES_USER (OOB SSH login)..."
+    echo "    Open the URL printed below in a local browser, paste the verification code back, then exit with /exit."
+    run_as_hermes "$AGY_BIN"
+}
+
+login_whatsapp() {
+    echo ""
+    echo "==> Linking WhatsApp (Baileys QR pairing) as $HERMES_USER..."
+    run_as_hermes "$HERMES_BIN" whatsapp
+}
+
+select_model() {
+    echo ""
+    echo "==> Selecting Hermes model provider (choose Claude Subscription DirectSDK)..."
+    run_as_hermes "$HERMES_BIN" model
+}
+
+ACTION="${1:-claude}"
+
+case "$ACTION" in
+    claude)
+        stop_gateway
+        login_claude
+        start_gateway
+        ;;
+    agy)
+        login_agy
+        ;;
+    whatsapp)
+        stop_gateway
+        login_whatsapp
+        start_gateway
+        ;;
+    model)
+        stop_gateway
+        select_model
+        start_gateway
+        ;;
+    all)
+        stop_gateway
+        login_claude
+        select_model
+        login_agy
+        read -r -p "Link WhatsApp via QR code now? [y/N] " reply
+        if [[ "${reply,,}" == "y" || "${reply,,}" == "yes" ]]; then
+            login_whatsapp
+        fi
+        start_gateway
+        ;;
+    *)
+        echo "usage: sudo hermes-relogin [claude|agy|whatsapp|model|all]" >&2
+        exit 2
+        ;;
+esac

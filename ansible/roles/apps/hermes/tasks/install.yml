@@ -1,0 +1,108 @@
+---
+- name: Check if claude CLI is already installed
+  ansible.builtin.stat:
+    path: "{{ hermes_claude_bin }}"
+  register: _hermes_claude_bin_stat
+  when: hermes_claude_enabled | bool
+  tags: [install]
+
+- name: Install claude CLI via native installer
+  ansible.builtin.shell:
+    cmd: set -o pipefail && curl -fsSL {{ hermes_claude_install_script_url }} | bash
+    executable: /bin/bash
+  become: true
+  become_user: "{{ hermes_user }}"
+  environment:
+    HOME: "{{ hermes_home }}"
+  when:
+    - hermes_claude_enabled | bool
+    - not _hermes_claude_bin_stat.stat.exists
+  changed_when: true
+  tags: [install]
+
+- name: Check if Antigravity (agy) CLI is already installed
+  ansible.builtin.stat:
+    path: "{{ hermes_agy_bin }}"
+  register: _hermes_agy_bin_stat
+  when: hermes_agy_enabled | bool
+  tags: [install]
+
+- name: Install Antigravity (agy) CLI via native installer
+  ansible.builtin.shell:
+    cmd: set -o pipefail && curl -fsSL {{ hermes_agy_install_script_url }} | bash
+    executable: /bin/bash
+  become: true
+  become_user: "{{ hermes_user }}"
+  environment:
+    HOME: "{{ hermes_home }}"
+  when:
+    - hermes_agy_enabled | bool
+    - not _hermes_agy_bin_stat.stat.exists
+  changed_when: true
+  tags: [install]
+
+- name: Check if Hermes Agent is already installed
+  ansible.builtin.stat:
+    path: "{{ hermes_bin }}"
+  register: _hermes_bin_stat
+  tags: [install]
+
+- name: Install Hermes Agent headlessly
+  ansible.builtin.shell:
+    cmd: set -o pipefail && curl -fsSL {{ hermes_install_script_url }} | bash -s -- --skip-browser
+    executable: /bin/bash
+  become: true
+  become_user: "{{ hermes_user }}"
+  environment:
+    HOME: "{{ hermes_home }}"
+    HERMES_HOME: "{{ hermes_config_dir }}"
+  when: not _hermes_bin_stat.stat.exists
+  changed_when: true
+  tags: [install]
+
+- name: Check installed Hermes plugins
+  ansible.builtin.find:
+    paths: "{{ hermes_config_dir }}/plugins"
+    patterns: "claude-subscription-directsdk*"
+    file_type: directory
+  register: _hermes_claude_plugin
+  when: hermes_claude_enabled | bool
+  tags: [install, plugins]
+
+- name: Install claude-subscription-directsdk Hermes plugin
+  ansible.builtin.command:
+    argv:
+      - "{{ hermes_bin }}"
+      - plugins
+      - install
+      - claude-subscription-directsdk
+  become: true
+  become_user: "{{ hermes_user }}"
+  environment:
+    HOME: "{{ hermes_home }}"
+    HERMES_HOME: "{{ hermes_config_dir }}"
+    PATH: "{{ hermes_home }}/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+  when:
+    - hermes_claude_enabled | bool
+    - _hermes_claude_plugin.matched == 0
+  changed_when: true
+  notify: Restart hermes gateway service
+  tags: [install, plugins]
+
+- name: Build Hermes Gateway Webapp bundle
+  ansible.builtin.command:
+    argv:
+      - "{{ hermes_bin }}"
+      - webapp
+      - --build-only
+  become: true
+  become_user: "{{ hermes_user }}"
+  environment:
+    HOME: "{{ hermes_home }}"
+    HERMES_HOME: "{{ hermes_config_dir }}"
+    PATH: "{{ hermes_home }}/.local/bin:{{ hermes_config_dir }}/tools/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+  register: _hermes_webapp_build
+  changed_when: "'built' in _hermes_webapp_build.stdout.lower() or 'building' in _hermes_webapp_build.stdout.lower()"
+  when: hermes_webapp_enabled | bool
+  notify: Restart hermes gateway service
+  tags: [install, webapp]

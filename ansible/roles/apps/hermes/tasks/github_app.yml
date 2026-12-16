@@ -1,0 +1,68 @@
+---
+- name: Create hermes castellan-bot directory
+  ansible.builtin.file:
+    path: "{{ hermes_home }}/.github-app"
+    state: directory
+    owner: "{{ hermes_user }}"
+    group: "{{ hermes_user }}"
+    mode: "0700"
+  when:
+    - not (hermes_infisical_enabled | bool)
+    - hermes_github_app_private_key | length > 0
+  tags: [github, secrets, configure]
+
+- name: Write castellan-bot private key
+  ansible.builtin.copy:
+    content: "{{ hermes_github_app_private_key }}\n"
+    dest: "{{ hermes_home }}/.github-app/private-key.pem"
+    owner: "{{ hermes_user }}"
+    group: "{{ hermes_user }}"
+    mode: "0600"
+  no_log: true
+  when:
+    - not (hermes_infisical_enabled | bool)
+    - hermes_github_app_private_key | length > 0
+  tags: [github, secrets, configure]
+
+- name: Deploy castellan-bot token helper
+  ansible.builtin.copy:
+    src: github-app-token.py
+    dest: "{{ hermes_home }}/.local/bin/github-app-token.py"
+    owner: "{{ hermes_user }}"
+    group: "{{ hermes_user }}"
+    mode: "0750"
+  when: (hermes_infisical_enabled | bool) or (hermes_github_app_private_key | length > 0)
+  tags: [github, configure]
+
+- name: Deploy git credential helper for castellan-bot
+  ansible.builtin.copy:
+    src: git-credential-github-app
+    dest: "{{ hermes_home }}/.local/bin/git-credential-github-app"
+    owner: "{{ hermes_user }}"
+    group: "{{ hermes_user }}"
+    mode: "0750"
+  when: (hermes_infisical_enabled | bool) or (hermes_github_app_private_key | length > 0)
+  tags: [github, configure]
+
+- name: Configure git identity and credential helper for castellan-bot
+  community.general.git_config:
+    name: "{{ item.name }}"
+    value: "{{ item.value }}"
+    scope: global
+  become: true
+  become_user: "{{ hermes_user }}"
+  environment:
+    HOME: "{{ hermes_home }}"
+  loop:
+    - name: user.name
+      value: "{{ hermes_github_app_slug }}[bot]"
+    - name: user.email
+      value: "{{ hermes_github_app_user_id }}+{{ hermes_github_app_slug }}[bot]@users.noreply.github.com"
+    - name: credential.https://github.com.helper
+      value: "!{{ hermes_home }}/.local/bin/git-credential-github-app"
+    - name: credential.https://github.com.useHttpPath
+      value: "false"
+  loop_control:
+    label: "{{ item.name }}"
+  when: (hermes_infisical_enabled | bool) or (hermes_github_app_private_key | length > 0)
+  tags: [github, configure]

@@ -1,0 +1,22 @@
+[Unit]
+Description=Hermes Agent Web Dashboard ({{ hermes_user }})
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=120
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User={{ hermes_user }}
+Group={{ hermes_user }}
+Environment=HOME={{ hermes_home }}
+Environment=HERMES_HOME={{ hermes_config_dir }}
+Environment=PATH={{ hermes_home }}/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+EnvironmentFile=-{{ hermes_config_dir }}/.env
+WorkingDirectory={{ hermes_workdir }}
+ExecStart={{ hermes_bin }} dashboard --host {{ hermes_dashboard_host }} --port {{ hermes_dashboard_port }}
+Restart=on-failure
+RestartSec=15
+
+[Install]
+WantedBy=multi-user.target

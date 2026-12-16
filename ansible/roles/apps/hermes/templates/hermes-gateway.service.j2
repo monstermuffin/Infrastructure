@@ -1,0 +1,29 @@
+[Unit]
+Description=Hermes Agent Messaging Gateway ({{ hermes_user }})
+After=network-online.target
+Wants=network-online.target
+# Reset with: sudo systemctl reset-failed {{ hermes_gateway_service_name }}
+# Authenticate subscriptions/gateways with: sudo hermes-relogin [claude|agy|whatsapp|model|all]
+StartLimitIntervalSec=120
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User={{ hermes_user }}
+Group={{ hermes_user }}
+Environment=HOME={{ hermes_home }}
+Environment=HERMES_HOME={{ hermes_config_dir }}
+Environment=PATH={{ hermes_home }}/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+EnvironmentFile=-{{ hermes_config_dir }}/.env
+{% if hermes_infisical_enabled | bool %}
+RuntimeDirectory=hermes-secrets
+RuntimeDirectoryMode=0700
+ExecStartPre={{ hermes_home }}/.local/bin/hermes-fetch-secrets.sh
+{% endif %}
+WorkingDirectory={{ hermes_workdir }}
+ExecStart={{ hermes_bin }} gateway
+Restart=on-failure
+RestartSec=15
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,23 @@
+---
+- name: Install caddy
+  ansible.builtin.apt:
+    name: caddy
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Deploy Caddyfile
+  ansible.builtin.template:
+    src: Caddyfile.j2
+    dest: /etc/caddy/Caddyfile
+    owner: root
+    group: root
+    mode: "0644"
+    validate: caddy validate --adapter caddyfile --config %s
+  notify: Restart caddy
+
+- name: Enable and start caddy
+  ansible.builtin.systemd:
+    name: caddy.service
+    enabled: true
+    state: started

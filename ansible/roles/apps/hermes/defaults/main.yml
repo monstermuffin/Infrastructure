@@ -1,0 +1,80 @@
+---
+hermes_user: hermes
+hermes_home: /opt/hermes
+hermes_config_dir: "{{ hermes_home }}/.hermes"
+hermes_workdir: "{{ hermes_home }}/workspace"
+hermes_bin: "{{ hermes_home }}/.local/bin/hermes"
+hermes_claude_bin: "{{ hermes_home }}/.local/bin/claude"
+hermes_agy_bin: "{{ hermes_home }}/.local/bin/agy"
+
+hermes_install_script_url: "https://hermes-agent.nousresearch.com/install.sh"
+hermes_claude_install_script_url: "https://claude.ai/install.sh"
+hermes_agy_install_script_url: "https://antigravity.google/cli/install.sh"
+
+hermes_gateway_service_name: hermes-gateway
+hermes_dashboard_service_name: hermes-dashboard
+
+hermes_claude_enabled: true
+hermes_claude_code_telemetry: true
+hermes_agy_enabled: true
+hermes_model_provider: ""
+hermes_model_name: ""
+hermes_model_base_url: ""
+hermes_model_api_mode: ""
+
+hermes_ansible_ssh_key: ""
+hermes_ansible_ssh_key_dest: >-
+  {% if hermes_infisical_enabled | bool %}/run/hermes-secrets/ansible_ccagent{% else %}{{ hermes_home }}/.ssh/ansible_ccagent{% endif %}
+hermes_ssh_config_hosts: "*.muffn.io"
+
+hermes_git_crypt_key: ""
+
+hermes_github_app_id: ""
+hermes_github_app_installation_id: ""
+hermes_github_app_slug: ""
+hermes_github_app_user_id: ""
+hermes_github_app_private_key: ""
+
+hermes_infisical_enabled: false
+hermes_infisical_api_url: ""
+hermes_infisical_project_id: ""
+hermes_infisical_env_slug: "prod"
+hermes_infisical_client_id: ""
+hermes_infisical_client_secret: ""
+
+hermes_mcphub_url: ""
+hermes_mcphub_bearer_key: ""
+
+hermes_telegram_enabled: false
+hermes_telegram_bot_token: ""
+hermes_telegram_allowed_users: ""
+hermes_telegram_home_channel: ""
+
+hermes_whatsapp_enabled: false
+hermes_whatsapp_allowed_users: ""
+hermes_whatsapp_web_version: ""
+
+hermes_webapp_enabled: false
+hermes_webapp_host: "0.0.0.0"
+hermes_webapp_port: 9120
+hermes_webapp_public_url: ""
+
+# Legacy standalone dashboard, superseded by the webapp
+hermes_dashboard_enabled: false
+hermes_dashboard_host: "0.0.0.0"
+hermes_dashboard_port: 9119
+
+hermes_dashboard_basic_auth_username: "admin"
+hermes_dashboard_basic_auth_password: ""
+hermes_dashboard_basic_auth_secret: ""
+
+# Pocket ID only accepts https callbacks
+hermes_tls_enabled: false
+hermes_tls_hostnames: []
+
+hermes_dashboard_oidc_issuer: "https://id.muffn.io"
+hermes_dashboard_oidc_client_id: ""
+hermes_dashboard_oidc_client_secret: ""
+hermes_dashboard_oidc_scopes: "openid profile email groups"
+
+hermes_web_auth_configured: "{{ hermes_dashboard_basic_auth_password | length > 0 or hermes_dashboard_oidc_client_id | length > 0 }}"

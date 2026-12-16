@@ -1,0 +1,5 @@
+Host {{ hermes_ssh_config_hosts }}
+    User ansible
+    IdentityFile {{ hermes_ansible_ssh_key_dest }}
+    IdentitiesOnly yes
+    StrictHostKeyChecking accept-new

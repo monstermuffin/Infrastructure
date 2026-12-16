@@ -1,0 +1,25 @@
+---
+- name: Reload systemd daemon
+  ansible.builtin.systemd:
+    daemon_reload: true
+
+- name: Restart hermes gateway service
+  ansible.builtin.systemd:
+    name: "{{ hermes_gateway_service_name }}.service"
+    state: restarted
+  when:
+    - _hermes_claude_credentials_stat is defined
+    - _hermes_claude_credentials_stat.stat.exists
+
+- name: Restart hermes dashboard service
+  ansible.builtin.systemd:
+    name: "{{ hermes_dashboard_service_name }}.service"
+    state: restarted
+  when:
+    - hermes_dashboard_enabled | bool
+    - hermes_web_auth_configured | bool
+
+- name: Restart caddy
+  ansible.builtin.systemd:
+    name: caddy.service
+    state: restarted

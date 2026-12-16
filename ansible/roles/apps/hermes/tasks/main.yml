@@ -1,0 +1,66 @@
+---
+- name: Configure hermes user and directories
+  ansible.builtin.import_tasks: setup.yml
+  tags:
+    - user
+    - setup
+
+- name: Configure hermes SSH access
+  ansible.builtin.import_tasks: ssh.yml
+  tags:
+    - ssh
+    - secrets
+    - configure
+
+- name: Configure hermes Infisical helper scripts
+  ansible.builtin.import_tasks: infisical.yml
+  tags:
+    - infisical
+    - configure
+
+- name: Configure hermes secrets environment
+  ansible.builtin.import_tasks: secrets.yml
+  tags:
+    - secrets
+    - configure
+
+- name: Configure hermes castellan-bot GitHub access
+  ansible.builtin.import_tasks: github_app.yml
+  tags:
+    - github
+    - secrets
+    - configure
+
+- name: Install hermes autonomous-operation tooling
+  ansible.builtin.import_tasks: tooling.yml
+  tags:
+    - tooling
+    - install
+
+- name: Install hermes agent and subscription CLIs
+  ansible.builtin.import_tasks: install.yml
+  tags:
+    - install
+    - plugins
+
+- name: Deploy hermes configuration and SOUL.md
+  ansible.builtin.import_tasks: config.yml
+  tags:
+    - config
+    - mcp
+    - soul
+    - configure
+
+- name: Configure hermes TLS proxy
+  ansible.builtin.import_tasks: tls.yml
+  when: hermes_tls_enabled | bool
+  tags:
+    - tls
+    - configure
+
+- name: Manage hermes systemd services
+  ansible.builtin.import_tasks: service.yml
+  tags:
+    - service
+    - status
+    - configure

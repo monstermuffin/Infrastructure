@@ -1,0 +1,132 @@
+---
+- name: Check for existing claude.ai login credentials
+  ansible.builtin.stat:
+    path: "{{ hermes_home }}/.claude/.credentials.json"
+  register: _hermes_claude_credentials_stat
+  tags: [service, status]
+
+- name: Deploy hermes-relogin helper script
+  ansible.builtin.copy:
+    src: hermes-relogin
+    dest: /usr/local/bin/hermes-relogin
+    owner: root
+    group: root
+    mode: "0755"
+  tags: [service, configure]
+
+- name: Allow sudoers to run hermes-relogin without a password
+  ansible.builtin.copy:
+    dest: /etc/sudoers.d/hermes-relogin
+    content: |
+      # Allow any user with sudo to authenticate hermes subscriptions/gateways without a password prompt
+      %sudo ALL=(root) NOPASSWD: /usr/local/bin/hermes-relogin
+    owner: root
+    group: root
+    mode: "0440"
+    validate: visudo -cf %s
+  tags: [service, configure]
+
+- name: Deploy hermes gateway systemd unit
+  ansible.builtin.template:
+    src: hermes-gateway.service.j2
+    dest: "/etc/systemd/system/{{ hermes_gateway_service_name }}.service"
+    owner: root
+    group: root
+    mode: "0644"
+  notify:
+    - Reload systemd daemon
+    - Restart hermes gateway service
+  tags: [service, configure]
+
+- name: Deploy hermes dashboard systemd unit
+  ansible.builtin.template:
+    src: hermes-dashboard.service.j2
+    dest: "/etc/systemd/system/{{ hermes_dashboard_service_name }}.service"
+    owner: root
+    group: root
+    mode: "0644"
+  when: hermes_dashboard_enabled | bool
+  notify:
+    - Reload systemd daemon
+    - Restart hermes dashboard service
+  tags: [service, configure]
+
+- name: Enable hermes gateway service
+  ansible.builtin.systemd:
+    name: "{{ hermes_gateway_service_name }}.service"
+    enabled: true
+    daemon_reload: true
+  tags: [service]
+
+- name: Start hermes gateway service when Claude credentials exist
+  ansible.builtin.systemd:
+    name: "{{ hermes_gateway_service_name }}.service"
+    state: started
+  when: _hermes_claude_credentials_stat.stat.exists
+  tags: [service]
+
+- name: Enable hermes dashboard service
+  ansible.builtin.systemd:
+    name: "{{ hermes_dashboard_service_name }}.service"
+    enabled: true
+    daemon_reload: true
+  when: hermes_dashboard_enabled | bool
+  tags: [service]
+
+- name: Start hermes dashboard service when web auth is configured
+  ansible.builtin.systemd:
+    name: "{{ hermes_dashboard_service_name }}.service"
+    state: started
+  when:
+    - hermes_dashboard_enabled | bool
+    - hermes_web_auth_configured | bool
+  tags: [service]
+
+- name: Check if legacy hermes dashboard unit exists
+  ansible.builtin.stat:
+    path: "/etc/systemd/system/{{ hermes_dashboard_service_name }}.service"
+  register: _hermes_dashboard_unit_stat
+  when: not (hermes_dashboard_enabled | bool)
+  tags: [service, configure]
+
+- name: Stop and disable legacy hermes dashboard service when disabled
+  ansible.builtin.systemd:
+    name: "{{ hermes_dashboard_service_name }}.service"
+    state: stopped
+    enabled: false
+  when:
+    - not (hermes_dashboard_enabled | bool)
+    - _hermes_dashboard_unit_stat.stat.exists
+  tags: [service, configure]
+
+- name: Remove legacy hermes dashboard systemd unit when disabled
+  ansible.builtin.file:
+    path: "/etc/systemd/system/{{ hermes_dashboard_service_name }}.service"
+    state: absent
+  when:
+    - not (hermes_dashboard_enabled | bool)
+    - _hermes_dashboard_unit_stat.stat.exists
+  notify: Reload systemd daemon
+  tags: [service, configure]
+
+- name: Show one-time subscription login instructions
+  ansible.builtin.debug:
+    msg: >-
+      No claude.ai credentials found at {{ hermes_home }}/.claude/.credentials.json —
+      {{ hermes_gateway_service_name }} was deployed but not started. Run the interactive
+      bootstrap helper on the host:
+        ssh {{ ansible_host | default(inventory_hostname) }}
+        sudo hermes-relogin all
+  when: not _hermes_claude_credentials_stat.stat.exists
+  tags: [service, status]
+
+- name: Show web auth reminder when no sign-in provider is set
+  ansible.builtin.debug:
+    msg: >-
+      Neither hermes_dashboard_oidc_client_id nor hermes_dashboard_basic_auth_password is set,
+      so the Gateway Webapp / legacy Dashboard stays off. Set one in
+      group_vars/tag_app_hermes.yml and re-run deploy_hermes.yml.
+  when:
+    - (hermes_webapp_enabled | bool) or (hermes_dashboard_enabled | bool)
+    - not (hermes_web_auth_configured | bool)
+  tags: [service, status]

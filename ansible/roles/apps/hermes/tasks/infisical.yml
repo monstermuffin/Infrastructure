@@ -1,0 +1,14 @@
+---
+- name: Deploy Infisical helper scripts
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "{{ hermes_home }}/.local/bin/{{ item }}"
+    owner: "{{ hermes_user }}"
+    group: "{{ hermes_user }}"
+    mode: "0750"
+  loop:
+    - hermes-fetch-secrets.sh
+    - infisical-vault-password.sh
+    - infisical-run
+  when: hermes_infisical_enabled | bool
+  tags: [infisical, configure]

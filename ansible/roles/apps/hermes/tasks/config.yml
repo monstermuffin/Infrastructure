@@ -1,0 +1,49 @@
+---
+- name: Deploy Hermes config.yaml
+  ansible.builtin.template:
+    src: config.yaml.j2
+    dest: "{{ hermes_config_dir }}/config.yaml"
+    owner: "{{ hermes_user }}"
+    group: "{{ hermes_user }}"
+    mode: "0640"
+  notify:
+    - Restart hermes gateway service
+    - Restart hermes dashboard service
+  tags: [config, mcp, configure]
+
+- name: Deploy Hermes SOUL.md
+  ansible.builtin.template:
+    src: SOUL.md.j2
+    dest: "{{ hermes_config_dir }}/SOUL.md"
+    owner: "{{ hermes_user }}"
+    group: "{{ hermes_user }}"
+    mode: "0644"
+  notify: Restart hermes gateway service
+  tags: [soul, config, configure]
+
+- name: Ensure Antigravity CLI config directory exists
+  ansible.builtin.file:
+    path: "{{ hermes_home }}/.gemini/antigravity-cli"
+    state: directory
+    owner: "{{ hermes_user }}"
+    group: "{{ hermes_user }}"
+    mode: "0755"
+  when: hermes_agy_enabled | bool
+  tags: [agy, config, configure]
+
+- name: Deploy Antigravity CLI headless settings.json
+  ansible.builtin.copy:
+    dest: "{{ hermes_home }}/.gemini/antigravity-cli/settings.json"
+    owner: "{{ hermes_user }}"
+    group: "{{ hermes_user }}"
+    mode: "0600"
+    content: |
+      {
+        "showFeedbackSurvey": false,
+        "showTips": false,
+        "trustedWorkspaces": [
+          "{{ hermes_workdir }}"
+        ]
+      }
+  when: hermes_agy_enabled | bool
+  tags: [agy, config, configure]
