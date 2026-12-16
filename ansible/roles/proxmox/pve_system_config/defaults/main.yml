@@ -38,3 +38,6 @@ pve_system_motd_content: ""
 # Sysctl
 # perf_event_paranoid: 2 = default, allows CAP_PERFMON for LXC with Intel GPU stats
 pve_system_perf_event_paranoid: 2
+
+# Kernel modules loaded now and at boot (modules-load.d), e.g. hwmon drivers
+pve_system_kernel_modules: []

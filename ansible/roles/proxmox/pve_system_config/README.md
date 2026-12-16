@@ -17,6 +17,7 @@ Preferred inventory interface:
   - `pve_system_hosts_ip`
   - `pve_system_cluster_peers`
   - `pve_system_timezone`
+  - `pve_system_kernel_modules`: modules loaded now and persisted in `/etc/modules-load.d` (for example `nct6775` for fan sensors)
 
 The role maps `site_*` values into its internal `pve_system_*` vars for compatibility.
 
@@ -29,6 +30,7 @@ The role maps `site_*` values into its internal `pve_system_*` vars for compatib
 - `ntp`
 - `ssh`
 - `motd`
+- `modules`
 
 ## Notes
 

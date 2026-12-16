@@ -58,3 +58,9 @@
   when: pve_system_perf_event_paranoid is defined
   tags:
     - sysctl
+
+- name: Include kernel module tasks
+  ansible.builtin.include_tasks: modules.yml
+  when: pve_system_kernel_modules | length > 0
+  tags:
+    - modules
