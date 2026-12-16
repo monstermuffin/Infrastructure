@@ -16,3 +16,6 @@ ansible/inventory/host_vars/app.nbg1.muffn.io/files/labb0t-config.yaml filter=gi
 
 # ccagent
 ansible/roles/apps/ccagent/templates/CLAUDE.md.j2 filter=git-crypt diff=git-crypt
+
+# hermes
+ansible/roles/apps/hermes/templates/SOUL.md.j2 filter=git-crypt diff=git-crypt
