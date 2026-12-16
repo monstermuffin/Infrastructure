@@ -872,7 +872,7 @@
           },
           "editorMode": "code",
           "expr": "node_hwmon_fan_rpm{job=\"node_slow\", site=~\"$site\", host=~\"$host\"} > 0",
-          "legendFormat": "{{host}} {{sensor}}",
+          "legendFormat": "{{sensor}}",
           "range": true,
           "refId": "A"
         }
