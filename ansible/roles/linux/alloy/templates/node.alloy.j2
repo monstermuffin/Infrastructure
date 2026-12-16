@@ -95,4 +95,13 @@ prometheus.relabel "node_slow" {
     regex         = "{{ alloy_slow_drop_regex }}"
     action        = "drop"
   }
+{% if alloy_hwmon_drop_regex %}
+
+  // Unwired Super I/O inputs that report garbage, matched on "name;chip"
+  rule {
+    source_labels = ["__name__", "chip"]
+    regex         = "{{ alloy_hwmon_drop_regex }}"
+    action        = "drop"
+  }
+{% endif %}
 }

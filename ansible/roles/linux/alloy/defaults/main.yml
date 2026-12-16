@@ -74,6 +74,10 @@ alloy_slow_collectors_exclude_lxc:
 # internals
 alloy_slow_drop_regex: "node_zfs_zpool_dataset_zil_.*|node_zfs_zil_.*"
 
+# Per-host hwmon series to drop, matched against "<metric>;<chip>", e.g.
+# "node_hwmon_(temp|in)_.*;platform_nct6775_2592". Empty adds no rule.
+alloy_hwmon_drop_regex: ""
+
 alloy_netdev_device_exclude: "^(lo|veth.*|br-.*|podman[0-9]*|cni-.*|docker[0-9]*|fwbr.*|fwpr.*|fwln.*|tap.*)$"
 alloy_filesystem_mount_points_exclude: >-
   ^/(dev|proc|run/credentials/.+|sys|var/lib/docker/.+|var/lib/containers/storage/.+)($|/)|^(/[^/]+)+/(subvol|vm|base)-[0-9]+-disk-[0-9]+$
