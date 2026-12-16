@@ -1,0 +1,4 @@
+---
+# MS-01 NCT6798: keep fans and pwm, drop temps/voltages (unwired inputs read
+# 107-112C; CPU temp comes from coretemp)
+alloy_hwmon_drop_regex: "node_hwmon_(temp|in)_.*;platform_nct6775_2592"
