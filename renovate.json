@@ -19,7 +19,7 @@
         "/(^|/)ansible/roles/.+/defaults/main\\.yml$/"
       ],
       "matchStrings": [
-        "# renovate:\\s+datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)(?: versioning=(?<versioning>\\S+))?\\n\\s*[A-Za-z0-9_]+:\\s+\"?(?<currentValue>[^\"\\s#]+)\"?"
+        "# renovate:\\s+datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)(?: versioning=(?<versioning>\\S+))?\\n\\s*[A-Za-z0-9_]+:\\s+\"?(?<currentValue>[^\"\\s#@]+)(?:@(?<currentDigest>sha256:[a-f0-9]{64}))?\"?"
       ]
     },
     {
@@ -78,13 +78,11 @@
       "allowedVersions": "/^14-/"
     },
     {
-      "description": "Security - automerge immediately",
-      "prPriority": 100,
-      "matchCategories": ["security"],
-      "automerge": true,
-      "automergeType": "pr",
-      "minimumReleaseAge": "0 days",
-      "labels": ["renovate", "security"]
+      "description": "TimescaleDB HA - pin to pg18 and track exact pg18.x-ts2.y.z tags",
+      "matchDatasources": ["docker"],
+      "matchDepNames": ["timescale/timescaledb-ha"],
+      "allowedVersions": "/^pg18\\.\\d+-ts\\d+\\.\\d+\\.\\d+$/",
+      "versioning": "regex:^pg(?<compatibility>\\d+)\\.(?<minor>\\d+)-ts(?<major>\\d+)\\.(?<patch>\\d+)\\.(?<build>\\d+)$"
     },
     {
       "description": "Patch - automerge after 1 day",
@@ -158,16 +156,32 @@
       "labels": ["renovate", "needs-review", "podman-runtime"]
     },
     {
-      "description": "HomeOps Apps, automerge after global 3-day soak",
+      "description": "Keep majors as their own PR for auto-merged apps. With the global separateMajorMinor=false a pending major would otherwise replace the minor/patch update and stall the app.",
+      "matchDatasources": ["docker"],
+      "matchDepNames": [
+        "/^ghcr\\.io\\/home-operations\\//",
+        "ghcr.io/recyclarr/recyclarr",
+        "ghcr.io/dictionarry-hub/profilarr",
+        "ghcr.io/dictionarry-hub/profilarr-parser",
+        "luigi311/jellyplex-watched",
+        "ghcr.io/jellyfin/jellyfin",
+        "ghcr.io/dani-garcia/vaultwarden",
+        "ghcr.io/pocket-id/pocket-id"
+      ],
+      "separateMajorMinor": true
+    },
+    {
+      "description": "HomeOps Apps, automerge minor/patch after global 3-day soak (majors fall through to manual review)",
       "groupName": "arr-apps",
       "matchDatasources": ["docker"],
       "matchDepPatterns": ["^ghcr\\.io/home-operations/"],
+      "matchUpdateTypes": ["minor", "patch"],
       "automerge": true,
       "automergeType": "pr",
       "labels": ["renovate", "arr-apps"]
     },
     {
-      "description": "Arr tooling, automerge after global 3-day soak",
+      "description": "Arr tooling, automerge minor/patch after global 3-day soak (majors fall through to manual review)",
       "groupName": "arr-tooling",
       "matchDatasources": ["docker"],
       "matchDepNames": [
@@ -176,25 +190,41 @@
         "ghcr.io/dictionarry-hub/profilarr-parser",
         "luigi311/jellyplex-watched"
       ],
+      "matchUpdateTypes": ["minor", "patch"],
       "automerge": true,
       "automergeType": "pr",
       "labels": ["renovate", "arr-tooling"]
     },
     {
-      "description": "Jellyfin, automerge after global 3-day soak",
+      "description": "Jellyfin, automerge minor/patch after global 3-day soak (majors fall through to manual review)",
       "groupName": "jellyfin",
       "matchDatasources": ["docker"],
       "matchDepNames": [
         "ghcr.io/jellyfin/jellyfin"
       ],
+      "matchUpdateTypes": ["minor", "patch"],
       "automerge": true,
       "automergeType": "pr",
       "labels": ["renovate", "jellyfin"]
     },
     {
+      "description": "Security-critical apps (secrets, SSO) - automerge minor/patch after 1 day so fixes land fast; majors stay manual. Renovate cannot see CVEs in container images, so this is a per-app fast lane, not severity-aware.",
+      "matchDatasources": ["docker"],
+      "matchDepNames": [
+        "ghcr.io/dani-garcia/vaultwarden",
+        "ghcr.io/pocket-id/pocket-id"
+      ],
+      "matchUpdateTypes": ["minor", "patch"],
+      "prPriority": 100,
+      "automerge": true,
+      "automergeType": "pr",
+      "minimumReleaseAge": "1 day",
+      "labels": ["renovate", "security-critical"]
+    },
+    {
       "description": "Databases - never automerge, one PR per host, keep the image variant",
       "matchDatasources": ["docker"],
-      "matchDepNames": ["/(^|/)(postgres|postgis|mariadb|mysql|redis|valkey)$/"],
+      "matchDepNames": ["/(^|/)(postgres|postgis|timescaledb-ha|mariadb|mysql|redis|valkey)$/"],
       "automerge": false,
       "additionalBranchPrefix": "{{parentDir}}-",
       "commitMessageSuffix": "({{parentDir}})",
@@ -206,10 +236,25 @@
     {
       "description": "Database majors - Dependency Dashboard approval only; need a planned dump/restore or upgrade",
       "matchDatasources": ["docker"],
-      "matchDepNames": ["/(^|/)(postgres|postgis|mariadb|mysql|redis|valkey)$/"],
+      "matchDepNames": ["/(^|/)(postgres|postgis|timescaledb-ha|mariadb|mysql|redis|valkey)$/"],
       "matchUpdateTypes": ["major"],
       "dependencyDashboardApproval": true,
       "labels": ["renovate", "database", "needs-review"]
+    },
+    {
+      "description": "WordPress - track PHP Apache variants with manual review",
+      "matchDatasources": ["docker"],
+      "matchDepNames": ["wordpress"],
+      "allowedVersions": "/^php\\d+\\.\\d+-apache$/",
+      "versioning": "regex:^php(?<major>\\d+)\\.(?<minor>\\d+)-apache$",
+      "automerge": false
+    },
+    {
+      "description": "PrivateBin - stay on stable release tags",
+      "matchDatasources": ["docker"],
+      "matchDepNames": ["ghcr.io/privatebin/nginx-fpm-alpine"],
+      "allowedVersions": "/^\\d+\\.\\d+\\.\\d+$/",
+      "versioning": "docker"
     },
     {
       "description": "Frigate - semver/beta/rc tags only, allow prerelease updates",
