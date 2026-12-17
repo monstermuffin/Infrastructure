@@ -94,6 +94,15 @@
         "BLOG_API_URL": "{{ mcphub_blog_api_url }}",
         "BLOG_NAME": "{{ mcphub_blog_name }}"
       }
+    },
+    "withings": {
+      "type": "stdio",
+      "command": "uv",
+      "args": ["run", "-q", "--script", "/opt/mcphub-servers/withings_server.py"],
+      "env": {
+        "TZ": "Europe/London",
+        "WITHINGS_MCP_DIR": "/app/data/withings-hermes"
+      }
     }
   },
   "groups": [
@@ -124,7 +133,8 @@
         "home-assistant",
         "fli",
         "notes",
-        "places"
+        "places",
+        "withings"
       ]
     },
     {
@@ -171,9 +181,10 @@
       "token": "{{ mcphub_bearer_key_claude_desktop }}",
       "enabled": true,
       "kind": "system",
-      "accessType": "all",
+      "accessType": "exclude",
       "allowedGroups": [],
-      "allowedServers": []
+      "allowedServers": [],
+      "excludedServers": ["withings"]
     }
   ]
 }

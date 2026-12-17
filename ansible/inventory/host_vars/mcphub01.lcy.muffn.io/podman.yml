@@ -31,6 +31,9 @@ podman_apps:
       - dest: /opt/mcphub/servers/blog_mcp.py
         src: servers/blog_mcp.py
         mode: "0644"
+      - dest: /opt/mcphub/servers/withings_server.py
+        src: servers/withings_server.py
+        mode: "0644"
     env:
       TZ: Europe/London
       NODE_ENV: production
