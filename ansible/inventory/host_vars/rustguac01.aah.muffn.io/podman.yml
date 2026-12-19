@@ -11,7 +11,7 @@ podman_apps:
     enabled: true
     image: docker.io/openbao/openbao
     # renovate: datasource=docker depName=docker.io/openbao/openbao
-    tag: 2.7.3
+    tag: 2.7.4
     container_name: openbao
     network: rustguac
     # Image user openbao (uid 100, gid 1000). Not published on the host: only
