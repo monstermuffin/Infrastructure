@@ -41,6 +41,8 @@ podman_networks:
 podman_volumes:
   immich-postgres-data:
     driver: local
+  immich-cache:
+    driver: local
   "{{ immich_upload_volume_name }}":
     driver: local
     type: nfs
@@ -83,7 +85,7 @@ podman_apps:
     enabled: true
     image: ghcr.io/immich-app/immich-server
     # renovate: datasource=docker depName=ghcr.io/immich-app/immich-server
-    tag: v3.4.3
+    tag: v4.0.0
     container_name: immich-server
     port: 2283
     network: immich
@@ -96,6 +98,7 @@ podman_apps:
     volumes:
       - "{{ immich_upload_volume_name }}.volume:/usr/src/app/upload"
       - "{{ immich_smb_volume_name }}.volume:/usr/src/app/external/photos:ro"
+      - immich-cache.volume:/cache
       - /etc/localtime:/etc/localtime:ro
     env:
       TZ: Europe/London
@@ -104,7 +107,7 @@ podman_apps:
       DB_PASSWORD: "{{ immich_db_password | trim }}"
       DB_DATABASE_NAME: "{{ immich_db_name }}"
       REDIS_HOSTNAME: immich-redis
-      IMMICH_MACHINE_LEARNING_URL: "http://immich-ml01.aah.muffn.io:3003"
+      IMMICH_CONFIG_MACHINE_LEARNING_URLS: "http://immich-ml01.aah.muffn.io:3003"
       IMMICH_TELEMETRY_INCLUDE: all
       VIPS_NOVECTOR: "1"
     restart: always
