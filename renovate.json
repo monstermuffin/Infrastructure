@@ -164,6 +164,9 @@
         "ghcr.io/dictionarry-hub/profilarr",
         "ghcr.io/dictionarry-hub/profilarr-parser",
         "luigi311/jellyplex-watched",
+        "ghcr.io/connorgallopo/tracearr",
+        "ghcr.io/seerr-team/seerr",
+        "ghcr.io/calibrain/shelfmark",
         "ghcr.io/jellyfin/jellyfin",
         "ghcr.io/dani-garcia/vaultwarden",
         "ghcr.io/pocket-id/pocket-id"
@@ -188,7 +191,10 @@
         "ghcr.io/recyclarr/recyclarr",
         "ghcr.io/dictionarry-hub/profilarr",
         "ghcr.io/dictionarry-hub/profilarr-parser",
-        "luigi311/jellyplex-watched"
+        "luigi311/jellyplex-watched",
+        "ghcr.io/connorgallopo/tracearr",
+        "ghcr.io/seerr-team/seerr",
+        "ghcr.io/calibrain/shelfmark"
       ],
       "matchUpdateTypes": ["minor", "patch"],
       "automerge": true,
