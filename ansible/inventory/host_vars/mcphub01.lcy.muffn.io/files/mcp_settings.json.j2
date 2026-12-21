@@ -142,6 +142,35 @@
       "name": "hass-voice",
       "description": "Tools exposed to the Home Assistant voice assistant",
       "servers": {{ mcphub_hass_voice_servers | to_json }}
+    },
+    {
+      "id": "d902f824-4597-4052-90eb-4932b6bf0766",
+      "name": "t3-proxmox",
+      "description": "T3 Code infra project: Proxmox, read-only tools",
+      "servers": [
+        { "name": "proxmox-lcy-pve01", "tools": {{ mcphub_t3_proxmox_tools | to_json }} },
+        { "name": "proxmox-aah-pve02", "tools": {{ mcphub_t3_proxmox_tools | to_json }} },
+        { "name": "proxmox-aah-pve03", "tools": {{ mcphub_t3_proxmox_tools | to_json }} },
+        { "name": "proxmox-aah-pve04", "tools": {{ mcphub_t3_proxmox_tools | to_json }} }
+      ]
+    },
+    {
+      "id": "f3d273a0-1cff-4539-a816-fb98ac69f683",
+      "name": "t3-home",
+      "description": "T3 Code Home Automation project",
+      "servers": [
+        "home-assistant"
+      ]
+    },
+    {
+      "id": "66990a6f-4db6-49cf-a8b2-29cebd9b0215",
+      "name": "t3-life",
+      "description": "T3 Code Life project",
+      "servers": [
+        "withings",
+        "fli",
+        "places"
+      ]
     }
   ],
   "bearerKeys": [
@@ -185,6 +214,16 @@
       "allowedGroups": [],
       "allowedServers": [],
       "excludedServers": ["withings"]
+    },
+    {
+      "id": "eb314613-60b1-4f5f-9810-a49f9b902afd",
+      "name": "t3-code",
+      "token": "{{ mcphub_bearer_key_t3_code }}",
+      "enabled": true,
+      "kind": "system",
+      "accessType": "groups",
+      "allowedGroups": ["t3-proxmox", "t3-home", "t3-life"],
+      "allowedServers": []
     }
   ]
 }
