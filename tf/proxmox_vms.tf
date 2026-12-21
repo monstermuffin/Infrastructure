@@ -499,6 +499,7 @@ resource "proxmox_virtual_environment_vm" "vm" {
 
   lifecycle {
     ignore_changes = [
+      description,
       initialization,
     ]
   }
