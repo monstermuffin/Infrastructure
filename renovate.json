@@ -167,6 +167,7 @@
         "ghcr.io/connorgallopo/tracearr",
         "ghcr.io/seerr-team/seerr",
         "ghcr.io/calibrain/shelfmark",
+        "ghcr.io/grimmory-tools/grimmory",
         "ghcr.io/jellyfin/jellyfin",
         "ghcr.io/dani-garcia/vaultwarden",
         "ghcr.io/pocket-id/pocket-id"
@@ -194,7 +195,8 @@
         "luigi311/jellyplex-watched",
         "ghcr.io/connorgallopo/tracearr",
         "ghcr.io/seerr-team/seerr",
-        "ghcr.io/calibrain/shelfmark"
+        "ghcr.io/calibrain/shelfmark",
+        "ghcr.io/grimmory-tools/grimmory"
       ],
       "matchUpdateTypes": ["minor", "patch"],
       "automerge": true,
