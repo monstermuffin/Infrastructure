@@ -1,0 +1,21 @@
+---
+pve_lxcs_ampcingest01:
+  ampcingest01:
+    vmid: 162
+    hostname: ampcingest01.aah.muffn.io
+    node: pve04
+    cores: 2
+    memory: 4096
+    swap: 512
+    disk: "20G"
+    network_ip: "10.82.7.162/24"
+    network_gw: "10.82.7.1"
+    network_vlan: 707
+    unprivileged: true
+    onboot: true
+    start: true
+    tags:
+      - ansible
+      - os_linux
+      - os_trixie
+      - site_aah
