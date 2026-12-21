@@ -122,3 +122,11 @@
   tags:
     - setup
     - auto-update
+
+- name: Enable lingering for root
+  ansible.builtin.command:
+    cmd: loginctl enable-linger root
+    creates: /var/lib/systemd/linger/root
+  when: ansible_facts['virtualization_type'] | default('') == 'lxc'
+  tags:
+    - setup
