@@ -16,9 +16,6 @@ collections:
   - name: ansible.posix
     version: ">=1.5.0"
 
-  - name: checkmk.general
-    version: ">=5.0.0"
-
 # Roles
 roles:
   - name: geerlingguy.docker
