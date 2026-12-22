@@ -130,3 +130,25 @@
   when: ansible_facts['virtualization_type'] | default('') == 'lxc'
   tags:
     - setup
+
+- name: Create Quadlet container drop-in directory
+  ansible.builtin.file:
+    path: /etc/containers/systemd/container.d
+    state: directory
+    mode: '0755'
+  when: ansible_facts['virtualization_type'] | default('') == 'lxc'
+  tags:
+    - setup
+
+- name: Start containers after the root runtime directory
+  ansible.builtin.copy:
+    dest: /etc/containers/systemd/container.d/10-root-runtime-dir.conf
+    content: |
+      [Unit]
+      Wants=user-runtime-dir@0.service
+      After=user-runtime-dir@0.service
+    mode: '0644'
+  notify: Reload systemd daemon
+  when: ansible_facts['virtualization_type'] | default('') == 'lxc'
+  tags:
+    - setup
