@@ -11,6 +11,8 @@ pve_lxcs_hermes01:
     network_gw: "10.83.7.1"
     network_vlan: 7
     unprivileged: true
+    onboot: false
+    start: false
     tags:
       - ansible
       - os_linux
