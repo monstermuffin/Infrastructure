@@ -271,6 +271,19 @@
       "versioning": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)(?:-(?<prerelease>(?:beta|rc)\\d+))?$",
       "ignoreUnstable": false,
       "labels": ["renovate", "frigate"]
+    },
+    {
+      "description": "Disabled hosts - no updates",
+      "matchFileNames": [
+        "ansible/inventory/host_vars/ccagent01.lcy.muffn.io/**",
+        "ansible/inventory/host_vars/hermes01.lcy.muffn.io/**",
+        "ansible/inventory/host_vars/kokoro01.lcy.muffn.io/**",
+        "ansible/inventory/host_vars/metrics01.aah.muffn.io/**",
+        "ansible/inventory/host_vars/ntfy01.aah.muffn.io/**",
+        "ansible/inventory/host_vars/pinchflat01.aah.muffn.io/**",
+        "ansible/inventory/host_vars/recyclarr01.aah.muffn.io/**"
+      ],
+      "enabled": false
     }
   ]
 }

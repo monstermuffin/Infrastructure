@@ -187,6 +187,12 @@ jobs:
           ansible-lint "${files[@]}"
         working-directory: ansible
 
+      - name: Check Renovate skips disabled hosts and apps
+        if: ${{ steps.scope.outputs.ci_skip != 'true' }}
+        run: |
+          python3 -c 'import yaml' 2>/dev/null || python3 -m pip install --quiet --break-system-packages pyyaml
+          python3 ops/check_renovate_disabled.py
+
       - name: Validate LXC inventory identifiers
         if: ${{ steps.scope.outputs.ci_skip != 'true' && steps.scope.outputs.has_lxc_inv == 'true' }}
         run: |
