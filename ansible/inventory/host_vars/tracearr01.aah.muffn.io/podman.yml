@@ -9,7 +9,7 @@ podman_apps:
     enabled: true
     image: timescale/timescaledb-ha
     # renovate: datasource=docker depName=timescale/timescaledb-ha
-    tag: "pg18.4-ts2.29.1"
+    tag: "pg18.7-ts2.32.2"
     container_name: tracearr-db
     network: tracearr
     uid: 1000
@@ -76,6 +76,7 @@ podman_apps:
       LOG_LEVEL: info
       DATABASE_URL: "postgres://tracearr:{{ tracearr_db_password | trim }}@tracearr-db:5432/tracearr"
       REDIS_URL: redis://tracearr-redis:6379
+      TIMESCALEDB_AUTO_UPDATE: "true"
       JWT_SECRET: "{{ tracearr_jwt_secret | trim }}"
       COOKIE_SECRET: "{{ tracearr_cookie_secret | trim }}"
       CORS_ORIGIN: "https://{{ tracearr_domain | trim }}"
