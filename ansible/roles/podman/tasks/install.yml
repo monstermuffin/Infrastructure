@@ -131,6 +131,16 @@
   tags:
     - setup
 
+- name: Restore network handles of running containers
+  ansible.builtin.script:
+    cmd: restore-netns.sh
+    executable: /bin/bash
+  register: _podman_netns_restore
+  changed_when: "'restored' in _podman_netns_restore.stdout"
+  when: ansible_facts['virtualization_type'] | default('') == 'lxc'
+  tags:
+    - setup
+
 - name: Create Quadlet container drop-in directory
   ansible.builtin.file:
     path: /etc/containers/systemd/container.d
