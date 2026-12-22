@@ -93,7 +93,7 @@ mcphub_blog_api_url: https://public-api.wordpress.com/wp/v2/sites/whitehairedwom
 mcphub_blog_name: White Haired Woman
 
 # Notes buckets served by the notes MCP server; first is the default.
-# Each is a git repo at /opt/notes/<bucket>, created on first use.
+# Each is a git repo at /opt/notes/<bucket>, synced by apps/notes_sync (notes_sync.yml).
 mcphub_notes_buckets:
   - plants
 

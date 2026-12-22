@@ -1,0 +1,6 @@
+---
+notes_sync_root: /opt/notes
+notes_sync_config_dir: /etc/notes-sync
+notes_sync_github_owner: monstermuffin
+notes_sync_known_hosts: []
+notes_sync_repos: {}

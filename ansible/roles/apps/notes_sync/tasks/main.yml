@@ -1,0 +1,65 @@
+---
+- name: Install sync packages
+  ansible.builtin.apt:
+    name: [git, git-crypt, openssh-client]
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Create config directory
+  ansible.builtin.file:
+    path: "{{ notes_sync_config_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
+- name: Pin GitHub host keys
+  ansible.builtin.copy:
+    dest: "{{ notes_sync_config_dir }}/known_hosts"
+    content: "{{ notes_sync_known_hosts | join('\n') }}\n"
+    owner: root
+    group: root
+    mode: "0600"
+
+- name: Install repo keys
+  ansible.builtin.copy:
+    dest: "{{ notes_sync_config_dir }}/{{ item.0.key }}.{{ item.1 }}"
+    content: "{{ item.0.value[item.1] | trim }}\n"
+    owner: root
+    group: root
+    mode: "0600"
+  loop: "{{ notes_sync_repos | dict2items | product(['deploy_key', 'crypt_key']) | list }}"
+  loop_control:
+    label: "{{ item.0.key }}.{{ item.1 }}"
+  no_log: true
+
+- name: Install sync script
+  ansible.builtin.template:
+    src: notes-sync.sh.j2
+    dest: /usr/local/bin/notes-sync
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Install sync units
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/etc/systemd/system/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - notes-sync@.service
+    - notes-sync@.timer
+  notify: Reload systemd
+
+- name: Apply unit changes
+  ansible.builtin.meta: flush_handlers
+
+- name: Enable sync timers
+  ansible.builtin.systemd_service:
+    name: "notes-sync@{{ item }}.timer"
+    enabled: true
+    state: started
+  loop: "{{ notes_sync_repos.keys() | list }}"

@@ -350,6 +350,10 @@ rules:
     limit: "tag_app_ingress"
 
   # wgtun role
+  - pattern: "ansible/roles/apps/notes_sync/**"
+    playbook: "ansible/playbooks/lxc/deploy_notes_sync.yml"
+    limit: "mcphub01.lcy.muffn.io"
+
   - pattern: "ansible/roles/apps/wgtun/**"
     playbook: "ansible/playbooks/lxc/deploy_wgtun.yml"
     limit: "wgtun01.aah.muffn.io"

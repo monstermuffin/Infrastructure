@@ -1,0 +1,10 @@
+[Unit]
+Description=Sync %i notes with GitHub every minute
+
+[Timer]
+OnActiveSec=5s
+OnUnitInactiveSec=1min
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target

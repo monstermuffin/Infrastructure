@@ -7,13 +7,13 @@
 """Shared Markdown notes for voice assistants and Claude clients.
 
 Each bucket is a git repository at $NOTES_ROOT/<bucket> (plants, printers, ...).
-You push the notes in from your own machine; the repo accepts pushes with
-receive.denyCurrentBranch=updateInstead, so its working tree follows.
+The host's notes-sync timer clones it, commits new INBOX files and keeps it in
+step with GitHub; this server only reads and writes files.
 
 Three tools only, because a voice model picks badly from long tool lists:
   search_notes  find lines mentioning the words in a question
   read_note     read a note, or list a folder
-  add_note      record an update as a NEW file in <bucket>/INBOX/, one commit
+  add_note      record an update as a NEW file in <bucket>/INBOX/
 
 add_note never edits an existing file, so a misheard entry is undone with one
 `git revert`. Whoever curates the bucket folds INBOX files into the real notes.
@@ -24,7 +24,6 @@ Env: NOTES_BUCKETS (comma separated, first is the default), NOTES_ROOT, NOTES_TZ
 import fcntl
 import os
 import re
-import subprocess
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -46,38 +45,19 @@ STOPWORDS = {
     "the", "and", "did", "when", "what", "was", "were", "have", "has", "how",
     "last", "for", "with", "that", "this", "from", "are", "you", "does", "much",
 }
-GIT_ENV = {
-    "GIT_AUTHOR_NAME": "Voice notes",
-    "GIT_AUTHOR_EMAIL": "notes@mcphub01.lcy.muffn.io",
-    "GIT_COMMITTER_NAME": "Voice notes",
-    "GIT_COMMITTER_EMAIL": "notes@mcphub01.lcy.muffn.io",
-}
 
 mcp = FastMCP("notes")
 
 
 def _bucket_dir(bucket: str) -> Path | str:
-    """Return the bucket's directory (repo created on first use) or an error string."""
+    """Return the bucket's directory or an error string."""
     bucket = bucket.strip().lower() or BUCKETS[0]
     if bucket not in BUCKETS:
         return f"Unknown bucket '{bucket}'. Available: {', '.join(BUCKETS)}."
     path = ROOT / bucket
-    path.mkdir(parents=True, exist_ok=True)
     if not (path / ".git").exists():
-        _git(path, "init", "-q", "-b", "main")
-    # Lets a push from another machine update the working tree in place.
-    _git(path, "config", "receive.denyCurrentBranch", "updateInstead")
+        return f"The '{bucket}' notes have not been loaded yet."
     return path
-
-
-def _git(repo: Path, *args: str) -> subprocess.CompletedProcess:
-    return subprocess.run(
-        ["git", "-c", f"safe.directory={repo}", "-C", str(repo), *args],
-        capture_output=True,
-        text=True,
-        timeout=15,
-        env={**os.environ, **GIT_ENV},
-    )
 
 
 def _safe_path(repo: Path, rel: str) -> Path | None:
@@ -188,8 +168,6 @@ def add_note(text: str, topic: str, bucket: str = "") -> str:
     now = datetime.now(TZ)
     with open(repo / ".git" / "notes-mcp.lock", "w") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
-        if _git(repo, "rev-parse", "--verify", "-q", "HEAD").returncode != 0:
-            return f"The '{repo.name}' notes have not been loaded yet, so nothing was recorded."
         inbox = repo / "INBOX"
         inbox.mkdir(exist_ok=True)
         stem = f"{now:%Y-%m-%d_%H%M%S}_{slug}"
@@ -203,17 +181,8 @@ def add_note(text: str, topic: str, bucket: str = "") -> str:
                 )
         except FileExistsError:
             return "Please say that again in a moment; nothing was recorded."
-        rel = f"INBOX/{note.name}"
-        _git(repo, "add", "--", rel)
-        done = _git(repo, "commit", "-q", "-m", f"inbox: {slug} (voice)", "--", rel)
-        if done.returncode != 0:
-            note.unlink(missing_ok=True)
-            return "Could not save that note, so nothing was recorded."
     return f"Recorded under {repo.name} for {topic.strip()} on {now:%d %B}."
 
 
 if __name__ == "__main__":
-    # Create every bucket repo at startup so the first push has somewhere to land.
-    for _bucket in BUCKETS:
-        _bucket_dir(_bucket)
     mcp.run()

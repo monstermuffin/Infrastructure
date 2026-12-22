@@ -1,0 +1,12 @@
+---
+# ansible-playbook playbooks/lxc/deploy_notes_sync.yml
+
+- name: Deploy notes sync
+  hosts: "{{ target | default('mcphub01.lcy.muffn.io') }}"
+  become: true
+  gather_facts: false
+  ignore_unreachable: "{{ not (dispatch_fail_offline | default(false) | bool) }}"
+
+  roles:
+    - role: apps/notes_sync
+      tags: [notes_sync, deploy]
