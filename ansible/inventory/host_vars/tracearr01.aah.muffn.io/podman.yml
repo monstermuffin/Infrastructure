@@ -52,7 +52,7 @@ podman_apps:
     enabled: true
     image: ghcr.io/connorgallopo/tracearr
     # renovate: datasource=docker depName=ghcr.io/connorgallopo/tracearr
-    tag: "3.3.3"
+    tag: "3.4.0"
     container_name: tracearr
     port: 3000
     network: tracearr
