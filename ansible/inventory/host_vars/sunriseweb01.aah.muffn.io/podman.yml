@@ -27,7 +27,7 @@ podman_apps:
     enabled: true
     image: wordpress
     # renovate: datasource=docker depName=wordpress
-    tag: "php8.5-apache@sha256:d010d86f6888f30257e8dc9c296b3337e82f674fd9073ec771f6378514a9bdc6"
+    tag: "php8.6-apache@sha256:d6ac14e0717dcd030bb7438c294c630fe8d8e0b9257cea5d6d762a9a75ff5410"
     container_name: sunrise
     port: 8080
     container_port: 80
