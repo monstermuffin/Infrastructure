@@ -9,7 +9,7 @@ podman_apps:
     enabled: true
     image: timescale/timescaledb-ha
     # renovate: datasource=docker depName=timescale/timescaledb-ha
-    tag: "pg18.7-ts2.32.2"
+    tag: "pg18.7-ts2.32.3"
     container_name: tracearr-db
     network: tracearr
     uid: 1000
