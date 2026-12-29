@@ -106,6 +106,10 @@ rules:
     limit: "tag_app_collector"
     tags: [alloy, deploy]
 
+  - pattern: "ansible/roles/proxmox/pve_beszel_agent/**"
+    playbook: "ansible/playbooks/pve/beszel_agent.yml"
+    limit: "proxmox"
+
   - pattern: "ansible/roles/proxmox/pve_build_lxc_template/**"
     action: manual_notice
     note: "LXC template role changed — rebuild manually: ansible-playbook playbooks/pve/build_lxc_template.yml, then update pve_lxc_default_ostemplate in group_vars/aah-cluster01/lxc.yml"
