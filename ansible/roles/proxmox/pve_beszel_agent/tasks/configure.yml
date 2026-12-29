@@ -1,0 +1,119 @@
+---
+- name: Get the Beszel agent version
+  ansible.builtin.command: "{{ pve_beszel_agent_binary }} --version"
+  register: pve_beszel_agent_version
+  changed_when: false
+  check_mode: false
+
+- name: Update the Beszel agent
+  ansible.builtin.command: "{{ pve_beszel_agent_binary }} update"
+  when: pve_beszel_agent_version.stdout.split() | last is version(pve_beszel_agent_min_version, '<')
+  changed_when: true
+  notify: Restart beszel-agent
+
+- name: List Proxmox users
+  ansible.builtin.command: pveum user list --output-format json
+  register: pve_beszel_agent_users
+  changed_when: false
+  check_mode: false
+
+- name: Create the Beszel user
+  ansible.builtin.command: pveum user add {{ pve_beszel_agent_user }} --comment "Beszel monitoring"
+  when: pve_beszel_agent_user not in (pve_beszel_agent_users.stdout | from_json | map(attribute='userid'))
+  changed_when: true
+
+- name: List Beszel API tokens
+  ansible.builtin.command: pveum user token list {{ pve_beszel_agent_user }} --output-format json
+  register: pve_beszel_agent_tokens
+  changed_when: false
+  when: not ansible_check_mode
+
+- name: Check for the token file
+  ansible.builtin.stat:
+    path: "{{ pve_beszel_agent_env_file }}"
+  register: pve_beszel_agent_env
+
+- name: Issue a token
+  when:
+    - not ansible_check_mode
+    - not pve_beszel_agent_env.stat.exists or not pve_beszel_agent_token_exists
+  vars:
+    pve_beszel_agent_token_exists: >-
+      {{ pve_beszel_agent_token_id in
+         (pve_beszel_agent_tokens.stdout | from_json | map(attribute='tokenid')) }}
+  block:
+    - name: Remove the token whose secret is lost
+      ansible.builtin.command: pveum user token remove {{ pve_beszel_agent_user }} {{ pve_beszel_agent_token_id }}
+      when: pve_beszel_agent_token_exists
+      changed_when: true
+
+    - name: Create the API token
+      ansible.builtin.command: >-
+        pveum user token add {{ pve_beszel_agent_user }} {{ pve_beszel_agent_token_id }}
+        --privsep 1 --output-format json
+      register: pve_beszel_agent_token
+      changed_when: true
+      no_log: true
+
+    - name: Create the token file directory
+      ansible.builtin.file:
+        path: "{{ pve_beszel_agent_env_file | dirname }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0700"
+
+    - name: Store the token
+      ansible.builtin.copy:
+        content: |
+          PROXMOX_TOKEN={{ pve_beszel_agent_user }}!{{ pve_beszel_agent_token_id }}={{ (pve_beszel_agent_token.stdout | from_json).value }}
+        dest: "{{ pve_beszel_agent_env_file }}"
+        owner: root
+        group: root
+        mode: "0600"
+      no_log: true
+      notify: Restart beszel-agent
+
+- name: List Proxmox ACLs
+  ansible.builtin.command: pveum acl list --output-format json
+  register: pve_beszel_agent_acls
+  changed_when: false
+  check_mode: false
+
+# A privilege-separated token only gets what both the user and the token hold.
+- name: Grant the read-only role to the user and the token
+  ansible.builtin.command: >-
+    pveum acl modify / {{ item.option }} {{ item.id }} --roles {{ pve_beszel_agent_role }}
+  loop:
+    - { type: user, option: --users, id: "{{ pve_beszel_agent_user }}" }
+    - { type: token, option: --tokens, id: "{{ pve_beszel_agent_user }}!{{ pve_beszel_agent_token_id }}" }
+  loop_control:
+    label: "{{ item.id }}"
+  when: >-
+    pve_beszel_agent_acls.stdout | from_json
+    | selectattr('path', 'equalto', '/')
+    | selectattr('type', 'equalto', item.type)
+    | selectattr('ugid', 'equalto', item.id)
+    | selectattr('roleid', 'equalto', pve_beszel_agent_role)
+    | list | length == 0
+  changed_when: true
+  notify: Restart beszel-agent
+
+- name: Create the systemd drop-in directory
+  ansible.builtin.file:
+    path: /etc/systemd/system/beszel-agent.service.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Pass the token to the agent
+  ansible.builtin.copy:
+    content: |
+      [Service]
+      EnvironmentFile={{ pve_beszel_agent_env_file }}
+    dest: /etc/systemd/system/beszel-agent.service.d/proxmox.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart beszel-agent

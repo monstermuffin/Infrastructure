@@ -1,0 +1,9 @@
+---
+pve_beszel_agent_binary: /opt/beszel-agent/beszel-agent
+pve_beszel_agent_min_version: "0.22.0"
+pve_beszel_agent_env_file: /etc/beszel-agent/proxmox.env
+
+pve_beszel_agent_user: beszel@pve
+pve_beszel_agent_role: PVEAuditor
+# One token per node: the secret is only shown on creation and stays on the node.
+pve_beszel_agent_token_id: "monitor-{{ ansible_facts['hostname'] }}"

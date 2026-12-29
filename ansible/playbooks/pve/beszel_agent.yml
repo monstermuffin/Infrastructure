@@ -1,0 +1,12 @@
+---
+# Enable Proxmox guest monitoring on the Beszel agents
+
+- name: Configure Beszel agents on Proxmox VE
+  hosts: proxmox
+  become: true
+  gather_facts: true
+  # Cluster nodes share users and ACLs
+  serial: 1
+
+  roles:
+    - proxmox/pve_beszel_agent

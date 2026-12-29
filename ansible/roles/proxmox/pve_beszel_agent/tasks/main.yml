@@ -1,0 +1,14 @@
+---
+- name: Check whether the Beszel agent is installed
+  ansible.builtin.stat:
+    path: "{{ pve_beszel_agent_binary }}"
+  register: pve_beszel_agent_stat
+
+- name: Report hosts without the Beszel agent
+  ansible.builtin.debug:
+    msg: "Beszel agent is not installed on {{ inventory_hostname }}, skipping"
+  when: not pve_beszel_agent_stat.stat.exists
+
+- name: Configure Proxmox monitoring for the Beszel agent
+  ansible.builtin.include_tasks: configure.yml
+  when: pve_beszel_agent_stat.stat.exists
